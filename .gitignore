@@ -1,0 +1,7 @@
+.venv/
+.DS_Store
+__pycache__/
+.claude/
+
+# Extracted from the game (© Koin Games); regenerate with tools/extract_assets.py + tools/render_frames.py
+res/game/

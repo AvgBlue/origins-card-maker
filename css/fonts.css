@@ -1,0 +1,6 @@
+/* Fonts extracted from the Origins TCG client (see tools/extract_assets.py) */
+@font-face { font-family: 'Alphakind'; src: url('../res/game/fonts/Alphakind.ttf'); font-display: block; }
+@font-face { font-family: 'HyperwaveTwo'; src: url('../res/game/fonts/HyperwaveTwo.ttf'); font-display: block; }
+@font-face { font-family: 'PhillySans'; src: url('../res/game/fonts/Philly_Sans.ttf'); font-display: block; }
+@font-face { font-family: 'TitilliumWebBlack'; src: url('../res/game/fonts/TitilliumWeb-Black.ttf'); font-display: block; }
+@font-face { font-family: 'HelveticaCondensedBlack'; src: url('../res/game/fonts/Helvetica-Condensed-Black.otf'); font-display: block; }
