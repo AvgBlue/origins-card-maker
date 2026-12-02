@@ -1,7 +1,7 @@
 // Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io
 // The editor, popups, import/export and drag & drop follow his code; the card itself is drawn by
 // ../scripts/render.js from layers extracted from the Origins TCG client.
-import { render, gameAsset, GLYPHS, FRAME_COLORS, FRAME_FINISHES } from "../scripts/render.js";
+import { render, gameAsset, loadTextSprites, GLYPHS, FRAME_COLORS, FRAME_FINISHES } from "../scripts/render.js";
 
 
 // Stores the image sources for the card: data URLs from uploads, or game asset URLs from the art picker
@@ -65,8 +65,11 @@ function updateResult() {
     gradeLabel: $("gradeLabel").value,
     grade: $("grade").value,
     footer: $("footer").value,
+    edition: $("edition").value,
     slabDark: $("slabDark").checked,
     infoPanel: true,
+    fullArt: $("fullArt").checked,
+    panelOpacity: $("panelOpacity").value / 100,
   });
   Object.assign(cardSettings, imagesBase64);
   requestRender();
@@ -152,6 +155,20 @@ function clearArt() {
 }
 
 
+// Full Art drives the panel slider. Turning it on resets the slider to 0 (no panel, the art shows
+// fully); raise it for a see-through panel behind the text. Off = 0 and greyed out.
+// `panelOpacity` is only passed when restoring a saved card.
+function setFullArt(on, panelOpacity = 0) {
+  const slider = $("panelOpacity");
+  // only reset when the state changes, so picking art on an already full-art card keeps the slider
+  if (!on) slider.value = 0;
+  else if (slider.disabled) slider.value = panelOpacity;
+  $("fullArt").checked = on;
+  slider.disabled = !on;
+  updateResult();
+}
+
+
 // Popups (frame, game art, keywords, slab, tutorial)
 function openPopup(id) {
   const popup = $(id);
@@ -168,6 +185,7 @@ document.addEventListener("keyup", (e) => {
 });
 
 function selectFrame() {
+  updateFrameThumbs();
   markSelectedFrame();
   openPopup("frameSelectPopup");
 }
@@ -266,7 +284,7 @@ async function exportCard() {
         description: { raw: val("description", "") },
         alignment: val("alignment", "none"),
         legendary: chk("legendary"),
-        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish },
+        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish, fullArt: chk("fullArt"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
         keywords: [...cardSettings.glyphs],
         images: {
           main: {
@@ -282,7 +300,7 @@ async function exportCard() {
         slab: {
           show: chk("slab"),
           saga: val("saga"), rarity: val("rarity"), illustrator: val("illustrator"), setLine: val("setLine"),
-          serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"),
+          serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"),
           dark: chk("slabDark"),
         },
       },
@@ -372,13 +390,15 @@ async function importCardFile(file) {
     setChk("transparentBg", background.transparent);
     setVal("backgroundColor", background.color || "#10072b");
     setChk("slab", slab.show);
-    ["saga", "rarity", "illustrator", "setLine", "serial", "gradeLabel", "grade", "footer"].forEach((k) => setVal(k, slab[k]));
+    ["saga", "rarity", "illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
     setChk("slabDark", slab.dark);
 
     offsetX = typeof mainImg.offsetX === "number" ? mainImg.offsetX : 0;
     offsetY = typeof mainImg.offsetY === "number" ? mainImg.offsetY : 0;
     if (FRAME_COLORS[frame.color]) cardSettings.frameColor = frame.color;
     if (FRAME_FINISHES[frame.finish]) cardSettings.frameFinish = frame.finish;
+    $("panelOpacity").disabled = true; // so the saved slider value is applied below
+    setFullArt(!!frame.fullArt, Number(frame.panelOpacity) || 0);
     cardSettings.glyphs = Array.isArray(card.keywords) ? card.keywords.filter((k) => GLYPHS.includes(k)) : [];
     document.querySelectorAll(".keyword-choice").forEach((k) => k.classList.toggle("selected", cardSettings.glyphs.includes(k.dataset.glyph)));
 
@@ -544,6 +564,7 @@ Object.assign(window, {
   clearFrameBreakImage,
   clearTitleImage,
   clearArt,
+  setFullArt,
   selectFrame,
   selectArt,
   selectKeywords,
@@ -579,7 +600,7 @@ for (const finish in FRAME_FINISHES) {
     choice.className = "frame-choice";
     choice.dataset.frame = `${finish}_${color}`;
     const frameImg = document.createElement("img");
-    frameImg.src = gameAsset(`frames/thumbs/unit_${finish}_${color}.webp`);
+    frameImg.dataset.thumb = `${finish}_${color}`;
     frameImg.alt = `${FRAME_FINISHES[finish]} ${FRAME_COLORS[color]}`;
     frameImg.className = "frame-image";
     frameImg.loading = "lazy";
@@ -594,6 +615,13 @@ for (const finish in FRAME_FINISHES) {
     });
     categoryDiv.appendChild(choice);
   }
+}
+// Thumbnails follow the Full Art toggle
+function updateFrameThumbs() {
+  const prefix = $("fullArt").checked ? "unit_full_" : "unit_";
+  document.querySelectorAll(".frame-choice img[data-thumb]").forEach((img) => {
+    img.src = gameAsset(`frames/thumbs/${prefix}${img.dataset.thumb}.webp`);
+  });
 }
 function markSelectedFrame() {
   const current = `${cardSettings.frameFinish}_${cardSettings.frameColor}`;
@@ -668,6 +696,8 @@ $("artSelectDiv").addEventListener("click", (e) => {
     $("health").value = 2;
   }
   if (c.legendary) cardSettings.frameFinish = "foil";
+  // The game's alternate arts from V00010 up (V0001x, V0005x, V0020x) are its full-art versions
+  if (Number(c.variant.slice(1)) >= 10) setFullArt(true);
   $("imageZoom").value = 0;
   offsetX = offsetY = 0;
   closePopup("artSelectPopup");
@@ -675,3 +705,31 @@ $("artSelectDiv").addEventListener("click", (e) => {
 });
 
 updateResult();
+
+// Rules-text icon palette: the game's inline text sprites (res/game/textsprites)
+loadTextSprites().then((sprites) => {
+  const box = $("textIcons");
+  const seen = new Set();
+  for (const [key, m] of Object.entries(sprites)) {
+    if (seen.has(m.file.toLowerCase()) || ["stun", "doublestrike", "canmove"].includes(key)) continue;
+    seen.add(m.file.toLowerCase());
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "text-icon";
+    b.title = `{${key}}`;
+    const img = document.createElement("img");
+    img.src = gameAsset("textsprites/" + m.file);
+    img.alt = key;
+    b.appendChild(img);
+    b.addEventListener("click", () => {
+      const ta = $("description");
+      const tag = `{${key}}`;
+      const { selectionStart: a, selectionEnd: z, value } = ta;
+      ta.value = value.slice(0, a) + tag + value.slice(z);
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = a + tag.length;
+      updateResult();
+    });
+    box.appendChild(b);
+  }
+});

@@ -10,11 +10,12 @@ Open `CardMaker/index.html` through a local web server (for example `python3 -m 
 ## Features
 - Name as text (game fonts) or an image, with zoom and height
 - Mana, Power and Health; leave Power and Health empty for a Spell frame
-- Rules text with `**bold**`, `*italic*` and `{power} {health} {mana}` icons
+- Rules text in the game's own font and spacing (Montserrat, as its TMP `Font_Body_Montserrat_Regular`), with `**bold**`, `*italic*` and the game's inline text icons (`{power}`, `{health}`, `{mana}` and the keyword icons, or `<sprite name=power>`), with a click-to-insert icon palette
 - Good / Evil / Good & Evil tag, Legendary gem and corner tag
 - Image, foreground and frame break uploads; drag the card to move the image, drop images onto it
 - Pick any card art from the game (already split into image, frame break and nameplate)
 - Frame picker: 8 colours × plain / pattern / foil, rendered from the game's frame shader inputs
+- Full Art toggle: the game's borderless "low profile" frames (used by its full-art variants), with a see-through text panel; with stats off and no rules text it gives the art-only promo look (big name, edition badge, set/illustrator lines)
 - Keyword glyphs, background colour, optional graded collector slab
 - Export / import `.origcard` files (zip with card.json + images), download as PNG
 

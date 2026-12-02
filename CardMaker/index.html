@@ -7,7 +7,7 @@
     <title>Origins Card Maker</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,600;1,800&family=Bangers&family=Creepster&family=Cinzel+Decorative:wght@900&family=Luckiest+Guy&display=block" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Bangers&family=Creepster&family=Cinzel+Decorative:wght@900&family=Luckiest+Guy&display=block" rel="stylesheet">
     <link href="../css/fonts.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <link href="cardmaker.css" rel="stylesheet">
@@ -69,6 +69,7 @@
                 </div>
                 <textarea id="description" name="description" placeholder="Description" class="default-input" style="width: 200px; height: 90px; resize: both; max-height: 150px; max-width: 350px; min-height: 70px; min-width: 200px;" oninput="updateResult()">When you discard, return me from your graveyard to hand.
 **On Reveal: Summon** Brides of Dracula [2{power} / 2{health}] on a random space here.</textarea>
+                <div id="textIcons" class="text-icons" title="Insert an icon into the rules text"></div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <select id="alignment" name="alignment" title="Good / Evil tag" class="default-input" style="width: 120px; margin-right: 8px;" onchange="updateResult()">
                         <option value="evil">Evil</option>
@@ -100,6 +101,11 @@
                 <input type="range" id="imageZoom" name="imageZoom" min="-50" max="150" value="0" class="default-slider" style="width: 200px;" title="Image zoom (drag the card to move the image)" oninput="updateResult()">
                 <hr>
                 <button id="selectFrameButton" class="default-button" style="width: 212px;" onclick="selectFrame()">Select Frame</button>
+                <div style="display: flex; justify-content: space-evenly; align-items: center;">
+                    <h2 style="margin: 0; width: 70px; margin-right: 8px;">Full Art:</h2>
+                    <input type="checkbox" id="fullArt" name="fullArt" title="Borderless frame: the art fills the card and the text sits on a see-through panel" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="setFullArt(this.checked)">
+                    <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (full art)" class="default-slider" style="width: 88px;" oninput="updateResult()">
+                </div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <button id="selectKeywordsButton" class="default-button" style="width: 174px; margin-right: 8px;" onclick="selectKeywords()">Select Keywords</button>
                     <button class="default-button reset-button" title="Remove keywords" onclick="clearKeywords()"></button>
@@ -155,7 +161,7 @@
     </div>
     <div class="default-popup small-popup" id="slabPopup">
         <div class="popup-head">
-            <h1>Collector Slab</h1>
+            <h1>Card Details</h1>
             <button class="default-button close-button" onclick="closePopup('slabPopup')"></button>
         </div>
         <div class="popup-body slab-form">
@@ -172,6 +178,7 @@
             <label>Grade label<input id="gradeLabel" class="default-input" value="GEM MINT" oninput="updateResult()"></label>
             <label>Grade<input id="grade" class="default-input" value="10" oninput="updateResult()"></label>
             <label>Footer<input id="footer" class="default-input" value="FAN-MADE CUSTOM CARD" oninput="updateResult()"></label>
+            <label>Edition<input id="edition" class="default-input" value="Custom" title="Badge on full-art cards without stats" oninput="updateResult()"></label>
             <label class="check-label"><input type="checkbox" id="slabDark" onchange="updateResult()"> Dark label</label>
         </div>
     </div>
@@ -185,7 +192,8 @@
             <p>Type a name or upload an image for it. A typed name can use any of the fonts, with a fill and an outline colour. Zoom changes its size and Height moves it up or down. Picking game art also loads that card's own name artwork.</p>
             <h2>Mana, Power, Health and Description:</h2>
             <p>Set the card's mana cost, power and health. <b>Leave Power and Health empty to make a Spell</b>: the frame switches to the spell shape and the stat bar is hidden. The checkbox hides the mana gem and stats completely.</p>
-            <p>Line breaks are kept. Use **bold** and *italic*, and the icons {power}, {health} and {mana} inside the text.</p>
+            <p>Line breaks are kept. Use **bold** and *italic* (or the game's &lt;b&gt; and &lt;i&gt;). The text is set in the game's rules font (Montserrat, with the game's letter, word and line spacing).</p>
+            <p>Icons: click one under the text box, or type its name in braces: {power}, {health}, {mana}, and the keyword icons {shield}, {deathtouch}, {trample}, {move}, {defender}, {firststrike}, {snipe}, {rebirth}, {doubleattack}, {stunned}. The game's own &lt;sprite name=power&gt; also works, so card text copied from the game can be pasted as it is. These are the game's inline text sprites, at the size and position the game draws them.</p>
             <h2>Good / Evil and Legendary:</h2>
             <p>Choose the Good, Evil or Good &amp; Evil tag under the name, or no tag. Legendary gives the card the winged gold mana gem and the legendary corner tag.</p>
             <h2>Image, Foreground and Frame Break:</h2>
@@ -193,8 +201,9 @@
             <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
             <h2>Frame and Keywords:</h2>
             <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures. Select Keywords adds keyword glyphs down the right edge.</p>
+            <p><b>Full Art</b> switches to the game's borderless "low profile" frame, used by its full-art variants: the art fills the whole card, only the bottom plate stays, and the name and rules text sit on a see-through panel. The slider next to it sets how see-through that panel is. Picking one of the game's alternate arts (variant 010 and up) turns it on. With Stats off and no rules text you get the art-only look of the printed promos: a big name, an edition badge and the set, illustrator and footer lines from Edit. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
-            <p>Tick Background to put a solid colour behind the card instead of transparency. Tick Slab to show the card in a graded collector case; Edit sets the label text.</p>
+            <p>Tick Background to put a solid colour behind the card instead of transparency. Tick Slab to show the card in a graded collector case. Edit sets the slab label text, and the set line, illustrator, footer and edition that full-art cards print at the bottom.</p>
             <h2>Import and Export:</h2>
             <p>Export saves your card as a .origcard file with all its settings and images, so you can come back to it or share it. Import loads one back. You can also drop images onto the card, and a .origcard file onto the settings.</p>
             <h2>Credits:</h2>

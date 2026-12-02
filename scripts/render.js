@@ -68,6 +68,17 @@ const L = {
   // Hand view: the art shader fades the art out above the info panel (_ArtFade / _Panel_* values)
   artFadeTop: 0.28,
   artFadeBottom: 0.02,
+  // Full-art variants (e.g. C00118 V00050-54, V00200-203): no art fade; the text sits on a
+  // translucent rounded "info square" (_InfoSquare_Width_Height_Radius, _InfoPanelOpacity)
+  // that rises from the bottom of the card. Width is the half-width; height is from y = -1.
+  info: { w: 0.6, h: 1.13, r: 0.03, opacity: 0.94 },
+  // Full art with no stats and no rules text: the card's ArtView, as on the printed promos.
+  // Measured from the Alpha Edition Dracula promo; edition badge = prefab SPR_Edition (y -0.81).
+  artView: {
+    nameY: -0.344, plateW: 1.44,
+    edition: { y: -0.826, w: 0.3, h: 0.075, font: 0.042 },
+    cardInfo: { x: -0.62, y: [-0.872, -0.918, -0.964], font: 0.034 },
+  },
   trigger: { y: -0.91, size: 0.229 },
 };
 
@@ -122,25 +133,48 @@ function outlined(g, text, x, y, fill, outline, width) {
   g.fillText(text, x, y);
 }
 
-// ---------- rules text: **bold**, *italic*, line breaks, {power} {health} {mana} icons ----------
-function tokenize(text) {
+// ---------- rules text ----------
+// Typeset like the game's TMP-CardDescription: TextMeshPro font asset Font_Body_Montserrat_Regular
+// (bold/italic are TMP's synthesized styles of it), character spacing -6, word spacing +12,
+// line spacing -10 (TMP units of 1/100 em). Markup: **bold**, *italic*, <b>, <i>, line breaks,
+// and inline icons as {name} or the game's own <sprite name=name>.
+const RULES_FONT = { ascent: 0.968, descent: 0.251, lineHeight: 1.219, charSpacing: -0.06, wordSpacing: 0.12, lineSpacing: -0.1 };
+const ICON_ALIASES = { attack: "power", cost: "mana", stun: "stunned", doublestrike: "doubleattack", canmove: "move" };
+
+// Inline icons: the game's TMP sprite assets (CardTextSprites, KeywordGlyphSprites), extracted by
+// tools/extract_assets.py with their glyph metrics in ems of the rules font.
+let textSpritesPromise = null;
+export function loadTextSprites() {
+  textSpritesPromise ??= fetch(gameAsset("textsprites/index.json"))
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}));
+  return textSpritesPromise;
+}
+export const iconKey = (name) => {
+  const k = name.toLowerCase().replace(/[^a-z]/g, "");
+  return ICON_ALIASES[k] || k;
+};
+
+function tokenize(text, sprites) {
   const tokens = [];
   let bold = false;
   let italic = false;
-  const re = /(\*\*|\*|\{[a-z]+\}|\n| +)/gi;
+  const re = /(\*\*|\*|<\/?[bi]>|<sprite\s+name\s*=\s*"?[\w ]+"?\s*>|\{[a-z ]+\}|\n| +)/gi;
   let last = 0;
   const push = (t) => t && tokens.push({ type: "word", text: t, bold, italic });
   for (const m of text.matchAll(re)) {
     push(text.slice(last, m.index));
     last = m.index + m[0].length;
     const t = m[0];
-    if (t === "**") bold = !bold;
-    else if (t === "*") italic = !italic;
+    const tag = t.toLowerCase();
+    if (t === "**" || tag === "<b>" || tag === "</b>") bold = tag === "<b>" ? true : tag === "</b>" ? false : !bold;
+    else if (t === "*" || tag === "<i>" || tag === "</i>") italic = tag === "<i>" ? true : tag === "</i>" ? false : !italic;
     else if (t === "\n") tokens.push({ type: "br" });
     else if (!t.trim()) tokens.push({ type: "space" });
     else {
-      const key = t.slice(1, -1).toLowerCase();
-      if (["power", "attack", "health", "mana"].includes(key)) tokens.push({ type: "icon", key });
+      const name = t.startsWith("{") ? t.slice(1, -1) : t.replace(/^<sprite\s+name\s*=\s*"?|"?\s*>$/gi, "");
+      const key = iconKey(name);
+      if (sprites[key]) tokens.push({ type: "icon", key });
       else push(t);
     }
   }
@@ -148,14 +182,15 @@ function tokenize(text) {
   return tokens;
 }
 
-const ruleFont = (tok, size) => `${tok.italic ? "italic " : ""}${tok.bold ? 800 : 600} ${size}px Montserrat, sans-serif`;
+const ruleFont = (tok, size) => `${tok.italic ? "italic " : ""}${tok.bold ? 700 : 400} ${size}px Montserrat, sans-serif`;
 
-function layoutRules(g, tokens, size, maxW) {
+function layoutRules(g, tokens, size, maxW, sprites) {
   const lines = [[]];
   let lineW = 0;
   let space = 0;
+  g.letterSpacing = `${RULES_FONT.charSpacing * size}px`;
   g.font = ruleFont({}, size);
-  const spaceW = g.measureText(" ").width;
+  const spaceW = g.measureText(" ").width + RULES_FONT.wordSpacing * size;
   for (const tok of tokens) {
     if (tok.type === "br") {
       lines.push([]);
@@ -166,10 +201,12 @@ function layoutRules(g, tokens, size, maxW) {
       space = spaceW;
       continue;
     }
-    let w = size * 0.95;
+    let w;
     if (tok.type === "word") {
       g.font = ruleFont(tok, size);
       w = g.measureText(tok.text).width;
+    } else {
+      w = (sprites[tok.key].adv + RULES_FONT.charSpacing) * size;
     }
     if (lines.at(-1).length && lineW + space + w > maxW) {
       lines.push([]);
@@ -182,41 +219,69 @@ function layoutRules(g, tokens, size, maxW) {
     line.width = lineW;
     space = 0;
   }
+  g.letterSpacing = "0px";
   return lines;
 }
 
-function drawRules(g, text, icons) {
+// outline: dark stroke + soft shadow so the text stays readable straight on the art
+// (full art with a faint or no panel)
+async function drawRules(g, text, outline = false) {
   if (!text.trim()) return;
+  const sprites = await loadTextSprites();
   const box = { x: X(-L.rules.w / 2), y: Y(L.rules.y + L.rules.h / 2), w: U(L.rules.w), h: U(L.rules.h) };
-  const tokens = tokenize(text);
+  const tokens = tokenize(text, sprites);
+  const images = Object.fromEntries(
+    await Promise.all(
+      [...new Set(tokens.filter((t) => t.type === "icon").map((t) => t.key))].map(async (k) => [
+        k,
+        await loadImage(gameAsset("textsprites/" + sprites[k].file)),
+      ])
+    )
+  );
+  const F = RULES_FONT;
+  const blockH = (n, size) => (F.ascent + F.descent + (n - 1) * (F.lineHeight + F.lineSpacing)) * size;
   let size = U(L.rules.font);
   let lines;
   for (; size >= 30; size -= 2) {
-    lines = layoutRules(g, tokens, size, box.w);
-    if (lines.length * size * 1.25 <= box.h) break;
+    lines = layoutRules(g, tokens, size, box.w, sprites);
+    if (blockH(lines.length, size) <= box.h) break;
   }
-  const lh = size * 1.25;
-  let y = box.y + (box.h - lines.length * lh) / 2 + lh / 2;
+  const lh = (F.lineHeight + F.lineSpacing) * size;
+  let baseline = box.y + (box.h - blockH(lines.length, size)) / 2 + F.ascent * size;
   g.textAlign = "left";
-  g.textBaseline = "middle";
+  g.textBaseline = "alphabetic";
+  g.fillStyle = "#fff";
+  g.letterSpacing = `${F.charSpacing * size}px`;
   for (const line of lines) {
     const x0 = box.x + (box.w - (line.width || 0)) / 2;
     for (const tok of line) {
       if (tok.type === "icon") {
-        const img = icons[tok.key === "attack" ? "power" : tok.key];
-        if (img) {
-          const h = size * 1.05;
-          const w = (img.width / img.height) * h;
-          g.drawImage(img, x0 + tok.x + (tok.w - w) / 2, y - h / 2, w, h);
+        const m = sprites[tok.key];
+        const img = images[tok.key];
+        if (!img) continue;
+        if (outline) {
+          g.shadowColor = "rgba(10,4,20,0.95)";
+          g.shadowBlur = size * 0.12;
         }
+        g.drawImage(img, x0 + tok.x + m.bx * size, baseline - m.by * size, m.w * size, m.h * size);
+        g.shadowColor = "transparent";
       } else {
         g.font = ruleFont(tok, size);
-        g.fillStyle = "#fff";
-        g.fillText(tok.text, x0 + tok.x, y);
+        if (outline) {
+          g.lineJoin = "round";
+          g.strokeStyle = "#140826";
+          g.lineWidth = size * 0.16;
+          g.shadowColor = "rgba(0,0,0,0.6)";
+          g.shadowBlur = size * 0.15;
+          g.strokeText(tok.text, x0 + tok.x, baseline);
+          g.shadowColor = "transparent";
+        }
+        g.fillText(tok.text, x0 + tok.x, baseline);
       }
     }
-    y += lh;
+    baseline += lh;
   }
+  g.letterSpacing = "0px";
 }
 
 // ---------- the card ----------
@@ -225,15 +290,21 @@ export async function renderCard(s) {
   const color = FRAME_COLORS[s.frameColor] ? s.frameColor : "silver";
   const finish = FRAME_FINISHES[s.frameFinish] ? s.frameFinish : "plain";
   const align = ALIGNMENTS[s.alignment] || ALIGNMENTS.none;
+  const full = !!s.fullArt;
   const F = (p) => gameAsset("frames/rendered/" + p);
+  const FT = full ? `${type}_full_` : `${type}_`;
+  const hasText = !!(s.description || "").trim();
+  // full art without stats or rules text = the game's ArtView (printed promo look)
+  const artView = full && !s.showStats && !hasText;
+  const showFrame = !full || s.showStats;
   const C = (p) => gameAsset("core/" + p + ".png");
 
-  const [shape, artMask, frame, legendTag, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype] =
+  const [shape, artMask, frame, legendTag, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype, editionBadge] =
     await Promise.all([
-      loadImage(F(`${type}_shape.png`)),
-      loadImage(F(`${type}_artmask.png`)),
-      loadImage(F(`${type}_${finish}_${color}.png`)),
-      s.legendary ? loadImage(gameAsset("frames/Frame_Minion_LegendaryTag_Mask.png")) : null,
+      loadImage(F(`${FT}shape.png`)),
+      loadImage(F(`${FT}artmask.png`)),
+      showFrame ? loadImage(F(`${FT}${finish}_${color}.png`)) : null,
+      s.legendary && showFrame ? loadImage(gameAsset("frames/Frame_Minion_LegendaryTag_Mask.png")) : null,
       loadImage(s.mainImage),
       loadImage(s.foregroundImage),
       loadImage(s.frameBreakImage),
@@ -244,12 +315,13 @@ export async function renderCard(s) {
       loadImage(C("CardIcon_Base")),
       loadImage(C("CardInfo_Separator")),
       align.sprite ? loadImage(C(align.sprite)) : null,
+      artView ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
     ]);
   const glyphs = await Promise.all((s.glyphs || []).map((k) => loadImage(gameAsset(`icons/glyph_${k}.png`))));
 
   const out = canvas();
   const g = out.getContext("2d");
-  if (!shape || !frame) {
+  if (!shape || (showFrame && !frame)) {
     g.fillStyle = "#222";
     g.fillRect(0, 0, CARD_W, CARD_H);
     g.fillStyle = "#fff";
@@ -266,16 +338,27 @@ export async function renderCard(s) {
   g.globalCompositeOperation = "source-over";
 
   // 2. art, clipped to the art window and faded out above the info panel
+  //    (full art: no fade, a translucent info square behind the text instead)
   let artRect = null;
-  if (bg) {
+  const panelTop = full ? -1 + L.info.h : L.artFadeTop;
+  {
     const art = canvas();
     const ag = art.getContext("2d");
-    artRect = drawCover(ag, bg, s.zoom, s.offsetX, s.offsetY);
+    if (bg) artRect = drawCover(ag, bg, s.zoom, s.offsetX, s.offsetY);
     // foreground: extra art drawn over the main image, still inside the frame
-    if (fgUnder) ag.drawImage(fgUnder, artRect.x, artRect.y, artRect.w, artRect.h);
+    if (fgUnder && artRect) ag.drawImage(fgUnder, artRect.x, artRect.y, artRect.w, artRect.h);
+    if (full && hasText && s.infoPanel !== false) {
+      ag.globalAlpha = s.panelOpacity ?? L.info.opacity;
+      ag.fillStyle = s.panelColor || FRAME_BG;
+      ag.beginPath();
+      ag.roundRect(X(-L.info.w), Y(panelTop), U(2 * L.info.w), U(L.info.h) + OX, U(L.info.r));
+      ag.fill();
+      ag.globalAlpha = 1;
+    }
     ag.globalCompositeOperation = "destination-in";
-    ag.drawImage(artMask, OX, OX, QUAD_W, QUAD_H);
-    if (s.infoPanel !== false) {
+    // ArtView has no bottom plate, so the art fills the whole card shape
+    ag.drawImage(artView ? shape : artMask, OX, OX, QUAD_W, QUAD_H);
+    if (!full && bg && s.infoPanel !== false) {
       const fade = ag.createLinearGradient(0, Y(L.artFadeTop), 0, Y(L.artFadeBottom));
       fade.addColorStop(0, "rgba(0,0,0,1)");
       fade.addColorStop(1, "rgba(0,0,0,0)");
@@ -287,7 +370,7 @@ export async function renderCard(s) {
   }
 
   // 3. border
-  g.drawImage(frame, OX, OX, QUAD_W, QUAD_H);
+  if (frame) g.drawImage(frame, OX, OX, QUAD_W, QUAD_H);
 
   // 4. legendary corner tag
   if (legendTag) {
@@ -300,7 +383,8 @@ export async function renderCard(s) {
     if (!artRect) artRect = { x: OX, y: OX, w: QUAD_W, h: QUAD_H };
     g.save();
     g.beginPath();
-    g.rect(0, 0, CARD_W, Y(L.artFadeTop));
+    if (artView) g.rect(0, 0, CARD_W, Y(-1)); // nothing to keep clear: only stay inside the card's height
+    else g.rect(0, 0, CARD_W, Y(panelTop));
     g.clip();
     g.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
     g.restore();
@@ -316,16 +400,18 @@ export async function renderCard(s) {
   });
 
   // 7. name: the game's nameplate art, or text
-  const nameY = L.name.y + s.nameOffsetY / PX;
+  const nameY = (artView ? L.artView.nameY : L.name.y) + s.nameOffsetY / PX;
+  const nameScale = artView ? L.artView.plateW / L.name.plateW : 1;
   if (nameImg) {
-    const w = U(L.name.plateW) * s.nameZoom;
+    const w = U(L.name.plateW) * s.nameZoom * nameScale;
     const h = (nameImg.height / nameImg.width) * w;
     g.drawImage(nameImg, X(0) - w / 2, Y(nameY) - h / 2, w, h);
   } else if (s.name) {
-    let size = U(0.2) * s.nameZoom;
+    let size = U(0.2) * s.nameZoom * nameScale;
     g.font = `${size}px "${s.nameFont}"`;
     const mw = g.measureText(s.name).width;
-    if (mw > U(L.name.w)) size *= U(L.name.w) / mw;
+    const maxW = U(artView ? L.artView.plateW : L.name.w);
+    if (mw > maxW) size *= maxW / mw;
     g.font = `${size}px "${s.nameFont}"`;
     g.textAlign = "center";
     g.textBaseline = "middle";
@@ -337,10 +423,43 @@ export async function renderCard(s) {
     outlined(g, s.name, X(0), Y(nameY), s.nameColor, null, 0);
   }
 
-  // 8. separator, or the Good/Evil tag that sits on it
-  if (subtype) {
+  // 8. separator, or the Good/Evil tag that sits on it (not in ArtView)
+  if (artView) {
+    // edition badge + card info block, as on the printed full-art promos
+    if (s.edition) {
+      const e = L.artView.edition;
+      const pill = canvas(U(e.w), U(e.h));
+      const pg = pill.getContext("2d");
+      if (editionBadge) pg.drawImage(editionBadge, 0, 0, pill.width, pill.height);
+      pg.globalCompositeOperation = "source-in";
+      pg.fillStyle = "rgba(24,22,30,0.92)";
+      pg.fillRect(0, 0, pill.width, pill.height);
+      g.drawImage(pill, X(0) - pill.width / 2, Y(e.y) - pill.height / 2);
+      g.font = `800 ${U(e.font)}px Montserrat, sans-serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillStyle = "#fff";
+      g.letterSpacing = `${U(0.006)}px`;
+      g.fillText(s.edition.toUpperCase(), X(0), Y(e.y) + U(0.003));
+      g.letterSpacing = "0px";
+    }
+    const ci = L.artView.cardInfo;
+    const lines = [
+      [s.setLine, s.serial ? `#${s.serial}` : ""].filter(Boolean).join(" "),
+      s.illustrator ? `ILLUS // ${s.illustrator}` : "",
+      s.footer || "",
+    ];
+    g.font = `700 ${U(ci.font)}px Montserrat, sans-serif`;
+    g.textAlign = "left";
+    g.textBaseline = "middle";
+    g.shadowColor = "rgba(0,0,0,0.8)";
+    g.shadowBlur = U(0.01);
+    g.fillStyle = "#fff";
+    lines.forEach((t, i) => t && g.fillText(t, X(ci.x), Y(ci.y[i])));
+    g.shadowColor = "transparent";
+  } else if (subtype) {
     place(g, subtype, 0, L.subtype.y, L.subtype.w, L.subtype.h);
-    g.font = `800 ${U(L.subtype.font)}px Montserrat, sans-serif`;
+    g.font = `700 ${U(L.subtype.font)}px Montserrat, sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     const ty = Y(L.subtype.y) + U(0.004);
@@ -355,7 +474,7 @@ export async function renderCard(s) {
   }
 
   // 9. rules text
-  drawRules(g, s.description || "", { power, health, mana: gem });
+  await drawRules(g, s.description || "", full && (s.panelOpacity ?? 0) < 0.6);
 
   // 10. stats
   if (s.showStats) {
@@ -363,7 +482,7 @@ export async function renderCard(s) {
       place(g, band, L.statBand.x, L.statBand.y, L.statBand.w, L.statBand.h);
       place(g, power, L.power.icon.x, L.power.icon.y, L.power.icon.w, L.power.icon.h);
       place(g, health, L.health.icon.x, L.health.icon.y, L.health.icon.w, L.health.icon.h);
-      g.font = `900 ${U(L.power.font)}px Montserrat, sans-serif`;
+      g.font = `700 ${U(L.power.font)}px Montserrat, sans-serif`;
       g.textBaseline = "middle";
       g.textAlign = "right";
       outlined(g, String(s.power ?? ""), X(L.power.textRight), Y(L.power.y), "#fff", "#1a0b2b", U(0.03));
@@ -464,8 +583,8 @@ function fitText(g, text, x, y, maxW) {
 
 export async function render(s) {
   await Promise.all(
-    [`80px "${s.nameFont}"`, "900 80px Montserrat", "800 80px Montserrat", "600 80px Montserrat",
-     "italic 600 80px Montserrat", "italic 800 80px Montserrat"].map((f) => document.fonts.load(f).catch(() => {}))
+    [`80px "${s.nameFont}"`, "900 80px Montserrat", "800 80px Montserrat", "700 80px Montserrat", "400 80px Montserrat",
+     "italic 400 80px Montserrat", "italic 700 80px Montserrat"].map((f) => document.fonts.load(f).catch(() => {}))
   );
   let card = await renderCard(s);
   if (s.slab) card = await renderSlab(card, s);

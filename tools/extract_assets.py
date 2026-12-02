@@ -9,6 +9,7 @@ Writes into res/game/:
     frames/   card shape + border masks (from the game's frame mask textures)
     icons/    mana hex, keyword glyphs, star, Good/Evil art
     fonts/    fonts embedded in the game
+    textsprites/ inline rules-text icons (<sprite name=...>) + index.json with their metrics
     cards/    per-card art: <id>_bg.webp (all layers), <id>_fg.webp (character
               layers only, for frame break), <id>_name.webp (stylized nameplate)
     cards.json index of the extracted cards
@@ -18,6 +19,7 @@ All extracted files are (c) Koin Games. They are for personal fan use.
 import json
 import os
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -130,6 +132,113 @@ def extract_icons_fonts():
     print("icons:", len(list(icons.iterdir())), "fonts:", [f.name for f in fonts.iterdir()])
 
 
+# ---------- inline text icons (TextMeshPro sprite assets used in rules text) ----------
+# CardTextSprites holds <sprite name=power|health|mana>; KeywordGlyphSprites the keyword icons.
+# resources.assets has no type trees, so the TMP_SpriteAsset (v1.1.0) is read by hand.
+TEXT_SPRITE_ASSETS = ("CardTextSprites", "KeywordGlyphSprites")
+# Font_Body_Montserrat_Regular (the rules text font): ascent line / point size. A sprite asset
+# with no face info of its own is scaled so its glyph height matches the primary font's ascent.
+BODY_ASCENT, BODY_POINT = 123.904, 128.0
+
+
+class Reader:
+    def __init__(self, raw, pos=0):
+        self.raw, self.pos = raw, pos
+
+    def u32(self):
+        v = int.from_bytes(self.raw[self.pos: self.pos + 4], "little")
+        self.pos += 4
+        return v
+
+    def i32(self):
+        v = self.u32()
+        return v - (1 << 32) if v >= 1 << 31 else v
+
+    def f32(self):
+        v = struct.unpack_from("<f", self.raw, self.pos)[0]
+        self.pos += 4
+        return v
+
+    def string(self):
+        n = self.u32()
+        s = self.raw[self.pos: self.pos + n].decode("utf-8")
+        self.pos += (n + 3) & ~3
+        return s
+
+
+def parse_sprite_asset(raw):
+    r = Reader(raw, 12 + 4 + 12)  # GameObject PPtr, m_Enabled, m_Script PPtr
+    r.string()  # m_Name
+    r.string()  # m_Version
+    r.i32(), r.string(), r.string()  # m_FaceInfo: index, family, style
+    point_size, scale = r.f32(), r.f32()
+    r.pos += 4 * 17  # rest of m_FaceInfo
+    r.pos += 20  # spriteSheet + material PPtrs / hash codes
+    chars = []
+    for _ in range(r.u32()):
+        r.u32()  # element type
+        unicode_, glyph, cscale, name = r.u32(), r.u32(), r.f32(), r.string()
+        chars.append((name, glyph, cscale, unicode_))
+    glyphs = {}
+    for _ in range(r.u32()):
+        idx = r.u32()
+        w, h, bx, by, adv = (r.f32() for _ in range(5))
+        x, y, rw, rh = (r.i32() for _ in range(4))
+        gscale = r.f32()
+        r.u32()  # atlas index
+        r.pos += 12 + 4  # sprite PPtr, class definition type
+        assert w > 0 and h > 0, "unexpected TMP_SpriteAsset layout"
+        glyphs[idx] = dict(w=w, h=h, bx=bx, by=by, adv=adv, rect=(x, y, rw, rh), scale=gscale)
+    return point_size, scale, chars, glyphs
+
+
+def extract_text_sprites():
+    out = mkdir("textsprites")
+    assets, sheets = {}, {}
+    env = UnityPy.load(str(data_dir / "resources.assets"))
+    for o in env.objects:
+        if o.type.name not in ("MonoBehaviour", "Texture2D"):
+            continue
+        try:
+            n = o.peek_name()
+        except Exception:
+            continue
+        if n not in TEXT_SPRITE_ASSETS:
+            continue
+        if o.type.name == "Texture2D":
+            sheets[n] = o.read().image
+        else:
+            assets[n] = parse_sprite_asset(o.get_raw_data())
+    index = {}
+    for n in TEXT_SPRITE_ASSETS:
+        point_size, fscale, chars, glyphs = assets[n]
+        sheet = sheets[n]
+        for name, gi, cscale, unicode_ in chars:
+            g = glyphs[gi]
+            x, y, w, h = g["rect"]
+            if w <= 0 or h <= 0 or name.startswith("empty"):
+                continue
+            # Unity rects are bottom-up
+            crop = sheet.crop((x, sheet.height - y - h, x + w, sheet.height - y))
+            if not crop.getbbox():
+                continue
+            file = f"{name}.png"
+            crop.save(out / file)
+            # metrics in ems of the rules font (TMP: ascent / glyph height when the asset has no point size)
+            if point_size > 0:
+                k = fscale / point_size
+            else:
+                k = BODY_ASCENT / BODY_POINT / g["h"]
+            k *= g["scale"] * cscale
+            index[name.lower()] = {
+                "file": file, "sheet": n,
+                "w": round(g["w"] * k, 4), "h": round(g["h"] * k, 4),
+                "bx": round(g["bx"] * k, 4), "by": round(g["by"] * k, 4), "adv": round(g["adv"] * k, 4),
+            }
+    (out / "index.json").write_text(json.dumps(index, indent=1))
+    print("text sprites:", ", ".join(index))
+
+
 # ---------- card art ----------
 CARD_RE = re.compile(r"^(?P<name>.+)_(?P<id>C\d{5})_(?P<kind>[MS][A-Z])_(?P<var>V\d{5})_ArrayPreset$")
 
@@ -219,5 +328,6 @@ if __name__ == "__main__":
     extract_frames()
     extract_core()
     extract_icons_fonts()
+    extract_text_sprites()
     if not SKIP_ART:
         extract_cards()

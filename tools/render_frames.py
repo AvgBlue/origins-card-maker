@@ -14,7 +14,7 @@ at the card's resting pose so they can be stacked as still image layers.
 
 Usage:
     .venv/bin/python tools/render_frames.py [path/to/Origins TCG]
-Output: res/game/frames/rendered/<type>_<finish>_<scheme>.png and <type>_artmask.png
+Output: res/game/frames/rendered/<type>_[full_]<finish>_<scheme>.png and <type>_[full_]artmask.png
 """
 import math
 import sys
@@ -46,12 +46,35 @@ MATERIALS = {
 }
 MASKS = {"unit": "Frame_Minion_Base_Mask", "spell": "Frame_Spell_Base_Mask"}
 
+# Full art: the game's higher frame tiers (CF00000_*_T05/T06, T09-T13, T50-T53, T200) use
+# "low profile" masks with no side/top border, so the art runs to the card edge and only
+# the bottom stat plate is left. Pattern has no game material on this mask, so it reuses
+# the low-profile plain material with the NT pattern overlay.
+MATERIALS_FULL = {
+    "unit": {
+        "plain": "CardFrame_Minion_CT_LowProfile_B",
+        "pattern": ("CardFrame_Minion_CT_LowProfile_B", "CardFrame_Minion_NT_Pattern_A"),
+        "foil": "CardFrame_Minion_CT_LowProfile_C",
+    },
+    "spell": {
+        "plain": "CardFrame_Spell_CT_LowProfile_A",
+        "pattern": ("CardFrame_Spell_CT_LowProfile_A", "CardFrame_Spell_NT_Pattern_A"),
+        "foil": "CardFrame_Spell_CT_Enhanced",
+    },
+}
+MASKS_FULL = {"unit": "Frame_Minion_LowProfile", "spell": "Frame_Spell_LowProfile_Mask"}
+SETS = [("", MATERIALS, MASKS), ("full_", MATERIALS_FULL, MASKS_FULL)]
+
+
+def mat_names(m):
+    return m if isinstance(m, tuple) else (m,)
+
 install = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_INSTALL
 bundles = [b for b in install.rglob("*.bundle") if b.name.startswith(("cardframeskinparts", "generated_pack"))]
 
 
 def collect():
-    want_mat = {m for fin in MATERIALS.values() for m in fin.values()}
+    want_mat = {n for _, mats, _ in SETS for fin in mats.values() for m in fin.values() for n in mat_names(m)}
     textures, materials = {}, {}
     for b in bundles:
         env = UnityPy.load(str(b))
@@ -116,10 +139,15 @@ def spec_band(w, h, height, width, power, rotation):
 
 def render():
     img, materials = collect()
-    gradient = img("FrameGradient")[..., :3]  # 16 x 256 x 3
     OUT.mkdir(parents=True, exist_ok=True)
-    for ftype, finishes in MATERIALS.items():
-        mask = img(MASKS[ftype])
+    for prefix, mats, masks in SETS:
+        render_set(img, materials, prefix, mats, masks)
+
+
+def render_set(img, materials, prefix, mats, masks):
+    gradient = img("FrameGradient")[..., :3]  # 16 x 256 x 3
+    for ftype, finishes in mats.items():
+        mask = img(masks[ftype])
         tw = mask.shape[1]
         box = (QUAD_U[0] * tw, 0, QUAD_U[1] * tw, mask.shape[0])
         r, g, b = (resize(mask[..., i], CANVAS, box) for i in range(3))
@@ -127,10 +155,15 @@ def render():
 
         white = np.full((h, w, 3), 255, np.uint8)
         for name, m_ in (("artmask", np.clip(r - b, 0, 1)), ("shape", r)):
-            Image.fromarray(np.dstack([white, (m_ * 255).astype(np.uint8)])).save(OUT / f"{ftype}_{name}.png")
+            Image.fromarray(np.dstack([white, (m_ * 255).astype(np.uint8)])).save(OUT / f"{ftype}_{prefix}{name}.png")
 
-        for finish, mat_name in finishes.items():
+        for finish, mat_ref in finishes.items():
+            mat_name, *pattern_from = mat_names(mat_ref)
             m = materials[mat_name]
+            if pattern_from:  # borrow the pattern overlay from another material
+                pm = materials[pattern_from[0]]
+                m = {"c": m["c"], "f": {**m["f"], "_FrameOverlay_Opacity": pm["f"]["_FrameOverlay_Opacity"]},
+                     "t": {**m["t"], "_FrameOverlay_FoilAlpha": pm["t"]["_FrameOverlay_FoilAlpha"]}}
             stroke_u, stroke_a, frame_u, frame_a = m["c"]["_Frame_Value_Opacity_Stroke_Value_Opacity"]
             s_h, s_w, s_p, s_r = m["c"]["_Spec_Height_Width_Power_Rotation"]
             stroke_mask = np.clip(b - g, 0, 1) * stroke_a
@@ -173,8 +206,8 @@ def render():
                 alpha = np.clip(stroke_mask + frame_mask, 0, 1)
                 rgb = np.where(alpha[..., None] > 0, rgb / np.maximum(alpha[..., None], 1e-6), 0)
                 out = np.dstack([np.clip(rgb, 0, 1), alpha])
-                Image.fromarray((out * 255).astype(np.uint8)).save(OUT / f"{ftype}_{finish}_{scheme}.png")
-            print(ftype, finish, mat_name, "spec", (round(s_h, 2), round(s_w, 2), round(s_p, 2), round(s_r, 1)),
+                Image.fromarray((out * 255).astype(np.uint8)).save(OUT / f"{ftype}_{prefix}{finish}_{scheme}.png")
+            print(prefix + ftype, finish, mat_name, "spec", (round(s_h, 2), round(s_w, 2), round(s_p, 2), round(s_r, 1)),
                   "overlay", ov_name if overlay is not None else None, "foil", foil is not None)
 
 
@@ -182,16 +215,17 @@ def make_thumbs(width=220):
     """Small previews of each frame on the card's dark base, for the frame picker."""
     thumbs = OUT.parent / "thumbs"
     thumbs.mkdir(exist_ok=True)
-    for ftype in MATERIALS:
-        shape = Image.open(OUT / f"{ftype}_shape.png").getchannel("A")
-        base = Image.new("RGBA", shape.size, (37, 15, 57, 255))
-        base.putalpha(shape)
-        size = (width, round(width * shape.height / shape.width))
-        for finish in MATERIALS[ftype]:
-            for scheme in SCHEMES:
-                im = base.copy()
-                im.alpha_composite(Image.open(OUT / f"{ftype}_{finish}_{scheme}.png").convert("RGBA"))
-                im.resize(size, Image.LANCZOS).save(thumbs / f"{ftype}_{finish}_{scheme}.webp", quality=85)
+    for prefix, mats, _ in SETS:
+        for ftype in mats:
+            shape = Image.open(OUT / f"{ftype}_{prefix}shape.png").getchannel("A")
+            base = Image.new("RGBA", shape.size, (37, 15, 57, 255))
+            base.putalpha(shape)
+            size = (width, round(width * shape.height / shape.width))
+            for finish in mats[ftype]:
+                for scheme in SCHEMES:
+                    im = base.copy()
+                    im.alpha_composite(Image.open(OUT / f"{ftype}_{prefix}{finish}_{scheme}.png").convert("RGBA"))
+                    im.resize(size, Image.LANCZOS).save(thumbs / f"{ftype}_{prefix}{finish}_{scheme}.webp", quality=85)
     print("thumbs ->", thumbs)
 
 
