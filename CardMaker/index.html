@@ -165,21 +165,21 @@
             <button class="default-button close-button" onclick="closePopup('slabPopup')"></button>
         </div>
         <div class="popup-body slab-form">
-            <label>Saga<input id="saga" class="default-input" value="Gothic horror" oninput="updateResult()"></label>
-            <label>Rarity
-                <select id="rarity" class="default-input" onchange="updateResult()">
-                    <option value="common">Common</option><option value="rare">Rare</option>
-                    <option value="epic">Epic</option><option value="legendary" selected>Legendary</option>
+            <h2>Slab label</h2>
+            <label>Label
+                <select id="slabLabel" class="default-input" onchange="updateResult()">
+                    <option value="holo">Holo</option><option value="white">White</option><option value="black">Black</option>
                 </select>
             </label>
-            <label>Illustrator<input id="illustrator" class="default-input" placeholder="Your name" oninput="updateResult()"></label>
-            <label>Set line<input id="setLine" class="default-input" value="CUSTOM SET 1" oninput="updateResult()"></label>
-            <label>Serial<input id="serial" class="default-input" value="001" oninput="updateResult()"></label>
-            <label>Grade label<input id="gradeLabel" class="default-input" value="GEM MINT" oninput="updateResult()"></label>
+            <label>Tier line<input id="saga" class="default-input" value="Alpha Edition Promo" title="Second line of the slab label" oninput="updateResult()"></label>
+            <label>Set line<input id="setLine" class="default-input" value="Custom Set 1 #001" title="Third line of the slab label (and the full-art info block)" oninput="updateResult()"></label>
+            <label>Serial<input id="serial" class="default-input" value="000001" title="Printed sideways on the slab label" oninput="updateResult()"></label>
             <label>Grade<input id="grade" class="default-input" value="10" oninput="updateResult()"></label>
+            <label>Grade label<input id="gradeLabel" class="default-input" value="Perfect" oninput="updateResult()"></label>
+            <h2>Full-art info</h2>
+            <label>Illustrator<input id="illustrator" class="default-input" placeholder="Your name" oninput="updateResult()"></label>
             <label>Footer<input id="footer" class="default-input" value="FAN-MADE CUSTOM CARD" oninput="updateResult()"></label>
             <label>Edition<input id="edition" class="default-input" value="Custom" title="Badge on full-art cards without stats" oninput="updateResult()"></label>
-            <label class="check-label"><input type="checkbox" id="slabDark" onchange="updateResult()"> Dark label</label>
         </div>
     </div>
     <div class="default-popup" id="tutorialPopup">
@@ -203,7 +203,7 @@
             <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures. Select Keywords adds keyword glyphs down the right edge.</p>
             <p><b>Full Art</b> switches to the game's borderless "low profile" frame, used by its full-art variants: the art fills the whole card, only the bottom plate stays, and the name and rules text sit on a see-through panel. The slider next to it sets how see-through that panel is. Picking one of the game's alternate arts (variant 010 and up) turns it on. With Stats off and no rules text you get the art-only look of the printed promos: a big name, an edition badge and the set, illustrator and footer lines from Edit. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
-            <p>Tick Background to put a solid colour behind the card instead of transparency. Tick Slab to show the card in a graded collector case. Edit sets the slab label text, and the set line, illustrator, footer and edition that full-art cards print at the bottom.</p>
+            <p>Tick Background to put a solid colour behind the card instead of transparency. Tick Slab to show the card in the game's graded slab, rendered from the slab model in the game files. Edit picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
             <h2>Import and Export:</h2>
             <p>Export saves your card as a .origcard file with all its settings and images, so you can come back to it or share it. Import loads one back. You can also drop images onto the card, and a .origcard file onto the settings.</p>
             <h2>Credits:</h2>

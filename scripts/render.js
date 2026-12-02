@@ -15,8 +15,6 @@ export const CARD_W = QUAD_W + 2 * OX;
 export const CARD_H = QUAD_H + 2 * OX;
 // TMP font size -> card units (calibrated so rules text lines match the game's ~0.06 units)
 const PT = 0.08;
-export const SLAB_W = 1860;
-export const SLAB_H = 2900;
 
 const X = (x) => (x + HALF_W) * PX + OX;
 const Y = (y) => (1 - y) * PX + OX;
@@ -75,9 +73,12 @@ const L = {
   // Full art with no stats and no rules text: the card's ArtView, as on the printed promos.
   // Measured from the Alpha Edition Dracula promo; edition badge = prefab SPR_Edition (y -0.81).
   artView: {
-    nameY: -0.344, plateW: 1.44,
-    edition: { y: -0.826, w: 0.3, h: 0.075, font: 0.042 },
-    cardInfo: { x: -0.62, y: [-0.872, -0.918, -0.964], font: 0.034 },
+    // Positions measured from in-game slab captures of art-view cards (Ali Baba, Heroic Charge).
+    nameY: -0.40, plateW: 1.44,
+    edition: { y: -0.765, w: 0.3, h: 0.075, font: 0.042 },
+    cardInfo: { x: -0.665, y: [-0.825, -0.868, -0.911], font: 0.032 },
+    // the art sits inside a thin near-black border that follows the card shape
+    border: 0.035, borderColor: "#0b0a10",
   },
   trigger: { y: -0.91, size: 0.229 },
 };
@@ -333,7 +334,7 @@ export async function renderCard(s) {
   // 1. card-shaped base in the frame's background colour
   g.drawImage(shape, OX, OX, QUAD_W, QUAD_H);
   g.globalCompositeOperation = "source-in";
-  g.fillStyle = s.panelColor || FRAME_BG;
+  g.fillStyle = artView ? L.artView.borderColor : s.panelColor || FRAME_BG;
   g.fillRect(0, 0, CARD_W, CARD_H);
   g.globalCompositeOperation = "source-over";
 
@@ -357,7 +358,10 @@ export async function renderCard(s) {
     }
     ag.globalCompositeOperation = "destination-in";
     // ArtView has no bottom plate, so the art fills the whole card shape
-    ag.drawImage(artView ? shape : artMask, OX, OX, QUAD_W, QUAD_H);
+    if (artView) {
+      const b = U(L.artView.border);
+      ag.drawImage(shape, OX + b, OX + b, QUAD_W - 2 * b, QUAD_H - 2 * b);
+    } else ag.drawImage(artMask, OX, OX, QUAD_W, QUAD_H);
     if (!full && bg && s.infoPanel !== false) {
       const fade = ag.createLinearGradient(0, Y(L.artFadeTop), 0, Y(L.artFadeBottom));
       fade.addColorStop(0, "rgba(0,0,0,1)");
@@ -381,13 +385,22 @@ export async function renderCard(s) {
   // 5. frame break: character layers above the frame, down to the panel
   if (fg) {
     if (!artRect) artRect = { x: OX, y: OX, w: QUAD_W, h: QUAD_H };
-    g.save();
-    g.beginPath();
-    if (artView) g.rect(0, 0, CARD_W, Y(-1)); // nothing to keep clear: only stay inside the card's height
-    else g.rect(0, 0, CARD_W, Y(panelTop));
-    g.clip();
-    g.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
-    g.restore();
+    if (artView) {
+      // art view: the character may cover the thin border, but stays inside the card shape
+      const pop = canvas();
+      const pg = pop.getContext("2d");
+      pg.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
+      pg.globalCompositeOperation = "destination-in";
+      pg.drawImage(shape, OX, OX, QUAD_W, QUAD_H);
+      g.drawImage(pop, 0, 0);
+    } else {
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, CARD_W, Y(panelTop));
+      g.clip();
+      g.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
+      g.restore();
+    }
   }
 
   // 6. keyword glyphs down the right edge
@@ -445,7 +458,7 @@ export async function renderCard(s) {
     }
     const ci = L.artView.cardInfo;
     const lines = [
-      [s.setLine, s.serial ? `#${s.serial}` : ""].filter(Boolean).join(" "),
+      (s.setLine || "").toUpperCase(),
       s.illustrator ? `ILLUS // ${s.illustrator}` : "",
       s.footer || "",
     ];
@@ -455,7 +468,7 @@ export async function renderCard(s) {
     g.shadowColor = "rgba(0,0,0,0.8)";
     g.shadowBlur = U(0.01);
     g.fillStyle = "#fff";
-    lines.forEach((t, i) => t && g.fillText(t, X(ci.x), Y(ci.y[i])));
+    lines.filter(Boolean).forEach((t, i) => g.fillText(t, X(ci.x), Y(ci.y[i]))); // no gaps for empty lines
     g.shadowColor = "transparent";
   } else if (subtype) {
     place(g, subtype, 0, L.subtype.y, L.subtype.w, L.subtype.h);
@@ -500,76 +513,71 @@ export async function renderCard(s) {
 }
 
 // ---------- slab (collector case) ----------
+// The game's graded slab (CardSlab3D), flattened by tools/render_slab.py into layers:
+// slab_body_<type> (back shell + insert, behind the card), label_<style>, slab_front (front
+// shell + locks), and layout.json with the card centre and the label text anchors.
+// Label text follows the prefab's TextMeshPro objects (TMP- Card Name / Tier / Set / Serial Number,
+// TMP-Grade / TMP-GradeDescriptor): Montserrat Bold, ink rgb(52,20,101), tight letter spacing.
+export const SLAB_LABELS = { holo: "Holo", white: "White", black: "Black" };
+const TMP_EM = 0.11; // TMP font size -> em in card units (measured against the Alpha Edition promo slab)
+
 export async function renderSlab(card, s) {
-  const out = canvas(SLAB_W, SLAB_H);
+  const S = (p) => gameAsset("slab/" + p);
+  const style = SLAB_LABELS[s.slabLabel] ? s.slabLabel : "holo";
+  if (!layoutCache) layoutCache = fetch(S("layout.json")).then((r) => r.json()).catch(() => null);
+  const [L2, body, label, front] = await Promise.all([
+    layoutCache,
+    loadImage(S(`slab_body_${s.type === "spell" ? "spell" : "unit"}.png`)),
+    loadImage(S(`label_${style}.png`)),
+    loadImage(S("slab_front.png")),
+  ]);
+  if (!L2 || !body) return card; // slab layers not extracted: show the bare card
+  const out = canvas(L2.width, L2.height);
   const g = out.getContext("2d");
-  const rr = (x, y, w, h, r) => {
-    g.beginPath();
-    g.roundRect(x, y, w, h, r);
-  };
-  rr(0, 0, SLAB_W, SLAB_H, 90);
-  const shell = g.createLinearGradient(0, 0, SLAB_W, SLAB_H);
-  shell.addColorStop(0, "#fbfbfd");
-  shell.addColorStop(0.5, "#d9dbe2");
-  shell.addColorStop(1, "#f4f5f8");
-  g.fillStyle = shell;
-  g.fill();
-  g.lineWidth = 8;
-  g.strokeStyle = "#b9bcc7";
-  g.stroke();
+  g.drawImage(body, 0, 0);
+  // the card quad is centred on the prefab origin; the card canvas has OX padding around the quad
+  g.drawImage(card, L2.card.cx - QUAD_W / 2 - OX, L2.card.cy - QUAD_H / 2 - OX);
+  if (label) g.drawImage(label, 0, 0);
 
-  const lx = 100, ly = 100, lw = SLAB_W - 200, lh = 360;
-  rr(lx, ly, lw, lh, 36);
-  g.fillStyle = s.slabDark ? "#14121c" : "#ffffff";
-  g.fill();
-  g.lineWidth = 4;
-  g.strokeStyle = "#c3c6d0";
-  g.stroke();
-  const ink = s.slabDark ? "#ffffff" : "#16131f";
-  const sub = s.slabDark ? "#b7b3c7" : "#5d5a6b";
-  g.textBaseline = "alphabetic";
-  g.textAlign = "left";
+  const T = L2.text;
+  const ink = style === "black" ? "#ffffff" : L2.colors.ink;
+  const px = (size) => size * TMP_EM * L2.pxPerUnit;
   g.fillStyle = ink;
-  g.font = `800 92px Montserrat, sans-serif`;
-  fitText(g, (s.name || "Untitled").toUpperCase(), lx + 60, ly + 135, lw - 480);
-  g.fillStyle = sub;
-  g.font = `600 46px Montserrat, sans-serif`;
-  const line2 = [s.saga, (RARITIES[s.rarity] || {}).label, s.type === "spell" ? "Spell" : "Unit"].filter(Boolean).join("  ·  ");
-  fitText(g, line2, lx + 60, ly + 215, lw - 480);
-  g.font = `600 40px Montserrat, sans-serif`;
-  fitText(g, [s.setLine, s.serial ? `#${s.serial}` : ""].filter(Boolean).join("   "), lx + 60, ly + 295, lw - 480);
-  const gx = lx + lw - 360, gy = ly + 45, gw = 300, gh = lh - 90;
-  rr(gx, gy, gw, gh, 26);
-  const gg = g.createLinearGradient(gx, gy, gx, gy + gh);
-  gg.addColorStop(0, "#2a1846");
-  gg.addColorStop(1, "#120a20");
-  g.fillStyle = gg;
-  g.fill();
-  g.fillStyle = "#fff";
-  g.textAlign = "center";
-  g.font = `700 36px Montserrat, sans-serif`;
-  g.fillText(s.gradeLabel || "GEM MINT", gx + gw / 2, gy + 62);
-  g.font = `900 170px Montserrat, sans-serif`;
-  g.fillText(s.grade || "10", gx + gw / 2, gy + gh - 36);
-
-  const cw = 1560, ch = cw * (CARD_H / CARD_W);
-  const cx = (SLAB_W - cw) / 2, cy = 540;
-  g.save();
-  g.shadowColor = "rgba(0,0,0,0.35)";
-  g.shadowBlur = 40;
-  g.shadowOffsetY = 14;
-  g.drawImage(card, cx, cy, cw, ch);
-  g.restore();
-
+  g.textBaseline = "middle";
+  const line = (t, a, weight = 700, spacing = -0.08, maxW = T.maxWidth) => {
+    if (!t) return;
+    let size = px(a.size);
+    const set = () => {
+      g.font = `${weight} ${size}px Montserrat, sans-serif`;
+      g.letterSpacing = `${spacing * size}px`;
+    };
+    set();
+    // TMP auto-size: shrink until it fits (down to 40%)
+    while (g.measureText(t).width > maxW && size > px(a.size) * 0.4) {
+      size *= 0.95;
+      set();
+    }
+    g.fillText(t, a.x, a.y);
+  };
   g.textAlign = "left";
-  g.fillStyle = "#4a4758";
-  g.font = `700 40px Montserrat, sans-serif`;
-  const fy = cy + ch + 100;
-  if (s.illustrator) g.fillText(`ILLUS // ${s.illustrator}`, cx + 10, fy);
-  g.textAlign = "right";
-  g.fillText(s.footer || "FAN-MADE CUSTOM CARD", cx + cw - 10, fy);
+  line((s.name || "").toUpperCase(), T.name);
+  line((s.saga || "").toUpperCase(), T.tier);
+  line((s.setLine || "").toUpperCase(), T.set);
+  g.textAlign = "center";
+  line(s.grade || "", T.grade, 900, -0.06, px(T.grade.size) * 2.2);
+  line((s.gradeLabel || "").toUpperCase(), T.gradeLabel, 700, -0.08, px(3.9));
+  if (s.serial) {
+    g.save();
+    g.translate(T.serial.x, T.serial.y);
+    g.rotate(-Math.PI / 2); // reads bottom to top, like the game's serial number
+    line(`#${s.serial}`.toUpperCase(), { ...T.serial, x: 0, y: 0 }, 700, -0.08, 0.27 * L2.pxPerUnit);
+    g.restore();
+  }
+  g.letterSpacing = "0px";
+  if (front) g.drawImage(front, 0, 0);
   return out;
 }
+let layoutCache = null;
 
 function fitText(g, text, x, y, maxW) {
   const w = g.measureText(text).width;

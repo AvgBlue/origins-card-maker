@@ -16,7 +16,8 @@ Open `CardMaker/index.html` through a local web server (for example `python3 -m 
 - Pick any card art from the game (already split into image, frame break and nameplate)
 - Frame picker: 8 colours × plain / pattern / foil, rendered from the game's frame shader inputs
 - Full Art toggle: the game's borderless "low profile" frames (used by its full-art variants), with a see-through text panel; with stats off and no rules text it gives the art-only promo look (big name, edition badge, set/illustrator lines)
-- Keyword glyphs, background colour, optional graded collector slab
+- Keyword glyphs, background colour
+- Graded slab rendered from the game's own slab model (CardSlab3D): holo, white or black label with name, tier, set, sideways serial and grade
 - Export / import `.origcard` files (zip with card.json + images), download as PNG
 
 ## Game assets
@@ -27,6 +28,7 @@ python3 -m venv .venv && .venv/bin/pip install UnityPy numpy texture2ddecoder
 .venv/bin/python tools/extract_assets.py            # everything (~95 MB of card art)
 .venv/bin/python tools/extract_assets.py --no-art   # frames, icons, fonts only
 .venv/bin/python tools/render_frames.py             # flat frame layers + picker thumbnails
+.venv/bin/python tools/render_slab.py               # graded slab layers + label layout
 ```
 
 Everything in `res/game/` is © Koin Games. This project is unofficial and not affiliated with Koin Games.

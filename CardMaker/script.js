@@ -58,7 +58,6 @@ function updateResult() {
     backgroundColor: $("transparentBg").checked ? $("backgroundColor").value : "transparent",
     slab: $("slab").checked,
     saga: $("saga").value,
-    rarity: $("rarity").value,
     illustrator: $("illustrator").value,
     setLine: $("setLine").value,
     serial: $("serial").value,
@@ -66,7 +65,7 @@ function updateResult() {
     grade: $("grade").value,
     footer: $("footer").value,
     edition: $("edition").value,
-    slabDark: $("slabDark").checked,
+    slabLabel: $("slabLabel").value,
     infoPanel: true,
     fullArt: $("fullArt").checked,
     panelOpacity: $("panelOpacity").value / 100,
@@ -299,9 +298,8 @@ async function exportCard() {
         background: { transparent: chk("transparentBg"), color: val("backgroundColor", "#10072b") },
         slab: {
           show: chk("slab"),
-          saga: val("saga"), rarity: val("rarity"), illustrator: val("illustrator"), setLine: val("setLine"),
+          saga: val("saga"), label: val("slabLabel"), illustrator: val("illustrator"), setLine: val("setLine"),
           serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"),
-          dark: chk("slabDark"),
         },
       },
     };
@@ -390,8 +388,8 @@ async function importCardFile(file) {
     setChk("transparentBg", background.transparent);
     setVal("backgroundColor", background.color || "#10072b");
     setChk("slab", slab.show);
-    ["saga", "rarity", "illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
-    setChk("slabDark", slab.dark);
+    ["saga", "illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
+    setVal("slabLabel", slab.label || (slab.dark ? "black" : "holo")); // older files had a "dark" tick box
 
     offsetX = typeof mainImg.offsetX === "number" ? mainImg.offsetX : 0;
     offsetY = typeof mainImg.offsetY === "number" ? mainImg.offsetY : 0;
