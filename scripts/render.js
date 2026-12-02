@@ -305,7 +305,7 @@ export async function renderCard(s) {
       loadImage(F(`${FT}shape.png`)),
       loadImage(F(`${FT}artmask.png`)),
       showFrame ? loadImage(F(`${FT}${finish}_${color}.png`)) : null,
-      s.legendary && showFrame ? loadImage(gameAsset("frames/Frame_Minion_LegendaryTag_Mask.png")) : null,
+      s.legendary && showFrame && !full ? loadImage(gameAsset("frames/Frame_Minion_LegendaryTag_Mask.png")) : null,
       loadImage(s.mainImage),
       loadImage(s.foregroundImage),
       loadImage(s.frameBreakImage),
@@ -382,7 +382,19 @@ export async function renderCard(s) {
     place(g, legendTag, p.x, p.y, L.legendTag.w, L.legendTag.h);
   }
 
-  // 5. frame break: character layers above the frame, down to the panel
+  // 4b. mana gem: on top of the border, but under the frame break (the character can cover it)
+  if (s.showStats) {
+    const gs = s.legendary ? L.mana.sizeLegendary : L.mana.size;
+    place(g, gem, L.mana.x, L.mana.y, gs, gs);
+    g.font = `900 ${U(L.mana.font)}px Montserrat, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    outlined(g, String(s.cost ?? ""), X(L.mana.x), Y(L.mana.y) + U(0.008), "#fff", "#1a0b2b", U(0.022));
+  }
+
+  // 5. frame break: character layers above the frame and the gem. Only the text block (name,
+  //    tag, rules text and stats, from the top of the panel down, across the card) hides them;
+  //    the border never cuts them and outside the card they show freely.
   if (fg) {
     if (!artRect) artRect = { x: OX, y: OX, w: QUAD_W, h: QUAD_H };
     if (artView) {
@@ -394,12 +406,22 @@ export async function renderCard(s) {
       pg.drawImage(shape, OX, OX, QUAD_W, QUAD_H);
       g.drawImage(pop, 0, 0);
     } else {
-      g.save();
-      g.beginPath();
-      g.rect(0, 0, CARD_W, Y(panelTop));
-      g.clip();
-      g.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
-      g.restore();
+      // the text block = the inside of the panel (the art window below the panel top) + the stat bar;
+      // the border around it is not part of it, so the character can go over the border
+      const pop = canvas();
+      const pg = pop.getContext("2d");
+      pg.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
+      const block = canvas();
+      const bg2 = block.getContext("2d");
+      bg2.drawImage(artMask, OX, OX, QUAD_W, QUAD_H);
+      bg2.clearRect(0, 0, CARD_W, Y(panelTop));
+      if (s.showStats && type === "unit") {
+        bg2.fillStyle = "#000";
+        bg2.fillRect(X(L.statBand.x - L.statBand.w / 2), Y(L.statBand.y + L.statBand.h / 2), U(L.statBand.w), U(L.statBand.h));
+      }
+      pg.globalCompositeOperation = "destination-out";
+      pg.drawImage(block, 0, 0);
+      g.drawImage(pop, 0, 0);
     }
   }
 
@@ -489,7 +511,7 @@ export async function renderCard(s) {
   // 9. rules text
   await drawRules(g, s.description || "", full && (s.panelOpacity ?? 0) < 0.6);
 
-  // 10. stats
+  // 10. stats (the mana gem is drawn earlier, under the frame break)
   if (s.showStats) {
     if (type === "unit") {
       place(g, band, L.statBand.x, L.statBand.y, L.statBand.w, L.statBand.h);
@@ -502,12 +524,6 @@ export async function renderCard(s) {
       g.textAlign = "left";
       outlined(g, String(s.health ?? ""), X(L.health.textLeft), Y(L.health.y), "#fff", "#1a0b2b", U(0.03));
     }
-    const gs = s.legendary ? L.mana.sizeLegendary : L.mana.size;
-    place(g, gem, L.mana.x, L.mana.y, gs, gs);
-    g.font = `900 ${U(L.mana.font)}px Montserrat, sans-serif`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    outlined(g, String(s.cost ?? ""), X(L.mana.x), Y(L.mana.y) + U(0.008), "#fff", "#1a0b2b", U(0.022));
   }
   return out;
 }
