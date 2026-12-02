@@ -68,6 +68,8 @@ function updateResult() {
     slabLabel: $("slabLabel").value,
     infoPanel: true,
     fullArt: $("fullArt").checked,
+    form: $("cardForm").value,
+    rarity: $("rarity").value,
     panelOpacity: $("panelOpacity").value / 100,
   });
   Object.assign(cardSettings, imagesBase64);
@@ -283,7 +285,7 @@ async function exportCard() {
         description: { raw: val("description", "") },
         alignment: val("alignment", "none"),
         legendary: chk("legendary"),
-        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish, fullArt: chk("fullArt"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
+        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish, fullArt: chk("fullArt"), form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
         keywords: [...cardSettings.glyphs],
         images: {
           main: {
@@ -395,6 +397,10 @@ async function importCardFile(file) {
     offsetY = typeof mainImg.offsetY === "number" ? mainImg.offsetY : 0;
     if (FRAME_COLORS[frame.color]) cardSettings.frameColor = frame.color;
     if (FRAME_FINISHES[frame.finish]) cardSettings.frameFinish = frame.finish;
+    // older files: "view: inspect", or a full-art card with no stats and no rules text, was the Art form
+    const oldArt = frame.view === "inspect" || (frame.fullArt && stats.showCostPower === false && !((card.description || {}).raw || "").trim());
+    setVal("cardForm", frame.form === "art" || (!frame.form && oldArt) ? "art" : "info");
+    setVal("rarity", frame.rarity || "auto");
     $("panelOpacity").disabled = true; // so the saved slider value is applied below
     setFullArt(!!frame.fullArt, Number(frame.panelOpacity) || 0);
     cardSettings.glyphs = Array.isArray(card.keywords) ? card.keywords.filter((k) => GLYPHS.includes(k)) : [];

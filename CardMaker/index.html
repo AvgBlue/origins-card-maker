@@ -34,6 +34,7 @@
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <select id="fontSelect" name="fontSelect" class="default-input" style="width: 173.2px; margin-right: 8px;" onchange="updateResult()">
+                        <option value="game" selected>Game title</option>
                         <option value="Alphakind">Alphakind</option>
                         <option value="HyperwaveTwo">Hyperwave</option>
                         <option value="Oswald">Oswald</option>
@@ -102,9 +103,26 @@
                 <hr>
                 <button id="selectFrameButton" class="default-button" style="width: 212px;" onclick="selectFrame()">Select Frame</button>
                 <div style="display: flex; justify-content: space-evenly; align-items: center;">
-                    <h2 style="margin: 0; width: 70px; margin-right: 8px;">Full Art:</h2>
-                    <input type="checkbox" id="fullArt" name="fullArt" title="Borderless frame: the art fills the card and the text sits on a see-through panel" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="setFullArt(this.checked)">
-                    <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (full art)" class="default-slider" style="width: 88px;" oninput="updateResult()">
+                    <h2 style="margin: 0; width: 70px; margin-right: 8px;">Form:</h2>
+                    <select id="cardForm" name="cardForm" class="default-input" title="Info: the card with its rules box, stats and text title. Art: the clean art card with the nameplate logo, credits and rarity symbol." style="width: 126px;" onchange="updateResult()">
+                        <option value="info">Info</option>
+                        <option value="art">Art</option>
+                    </select>
+                </div>
+                <div style="display: flex; justify-content: space-evenly; align-items: center;">
+                    <h2 style="margin: 0; width: 70px; margin-right: 8px;">Rarity:</h2>
+                    <select id="rarity" name="rarity" class="default-input" title="The rarity symbol on the Art form. Auto: Legendary cards get L, the rest C." style="width: 126px;" onchange="updateResult()">
+                        <option value="auto">Auto</option>
+                        <option value="common">Common</option>
+                        <option value="rare">Rare</option>
+                        <option value="epic">Epic</option>
+                        <option value="legendary">Legendary</option>
+                    </select>
+                </div>
+                <div style="display: flex; justify-content: space-evenly; align-items: center;">
+                    <h2 style="margin: 0; width: 70px; margin-right: 8px;">Borderless:</h2>
+                    <input type="checkbox" id="fullArt" name="fullArt" title="Borderless (full art) frame: the art fills the card; on the Info form the text sits on a see-through panel" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="setFullArt(this.checked)">
+                    <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (borderless Info form)" class="default-slider" style="width: 88px;" oninput="updateResult()">
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <button id="selectKeywordsButton" class="default-button" style="width: 174px; margin-right: 8px;" onclick="selectKeywords()">Select Keywords</button>
@@ -201,7 +219,8 @@
             <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
             <h2>Frame and Keywords:</h2>
             <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures. Select Keywords adds keyword glyphs down the right edge.</p>
-            <p><b>Full Art</b> switches to the game's borderless "low profile" frame, used by its full-art variants: the art fills the whole card, only the bottom plate stays, and the name and rules text sit on a see-through panel. The slider next to it sets how see-through that panel is. Picking one of the game's alternate arts (variant 010 and up) turns it on. With Stats off and no rules text you get the art-only look of the printed promos: a big name, an edition badge and the set, illustrator and footer lines from Edit. A square image of the full character works best.</p>
+            <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text (pick <i>Game title</i> as the font for the game's own style), and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
+            <p><b>Borderless</b> switches to the game's "low profile" frame, used by its full-art variants: the art fills the whole card. On the Info form the name and rules text sit on a see-through panel, and the slider next to it sets how see-through it is; the character can also break out of the frame (Upload Frame Break). On the Art form you get the look of the printed promos: a big logo and an edition badge. Picking one of the game's alternate arts (variant 010 and up) turns it on. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency. Tick Slab to show the card in the game's graded slab, rendered from the slab model in the game files. Edit picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
             <h2>Import and Export:</h2>

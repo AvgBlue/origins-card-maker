@@ -4,6 +4,7 @@ Extract card-maker assets from a local Origins TCG (Koin Games) Steam install.
 Usage (from this project folder):
     python3 -m venv .venv && .venv/bin/pip install UnityPy
     .venv/bin/python tools/extract_assets.py [path/to/Origins TCG] [--no-art]
+    .venv/bin/python tools/extract_assets.py --nameplates   (only add missing nameplates + rarity icons)
 
 Writes into res/game/:
     frames/   card shape + border masks (from the game's frame mask textures)
@@ -130,6 +131,17 @@ def extract_icons_fonts():
             )
             d.image.save(icons / f"{name}.png")
     print("icons:", len(list(icons.iterdir())), "fonts:", [f.name for f in fonts.iterdir()])
+
+
+def extract_rarity_icons():
+    """Rarity symbols printed on the inspect view's bottom border (prefab SPR_Rarity): a diamond
+    with C / R / E / L. White in the files; the card tints them."""
+    icons = mkdir("icons")
+    for _, o, d in objects(bundle("cardicon_pack"), ("Sprite",)):
+        m = re.match(r"^CardRarity_(\w+)_Icon$", d.m_Name)
+        if m:
+            d.image.save(icons / f"rarity_{m[1].lower()}.png")
+            print("rarity icon", m[1])
 
 
 # ---------- inline text icons (TextMeshPro sprite assets used in rules text) ----------
@@ -266,6 +278,49 @@ def decode_layers(env, arr):
     return layers
 
 
+# Nameplates (<Card_Name>_Nameplate) are not always in the same bundle as the card's art: many
+# live in the generated_pack* bundles. Index them across all bundles once, by card name.
+NAMEPLATE_BUNDLES = ("cardskinparts", "generated")
+_nameplates = None
+_envs = {}
+
+
+def all_nameplates():
+    global _nameplates
+    if _nameplates is None:
+        _nameplates = {}
+        for b in [b for pre in NAMEPLATE_BUNDLES for b in bundle(pre)]:
+            env = _envs.setdefault(b, UnityPy.load(str(b)))
+            for o in env.objects:
+                if o.type.name != "Texture2D":
+                    continue
+                try:
+                    n = o.peek_name()
+                except Exception:
+                    continue
+                if n.endswith("_Nameplate"):
+                    _nameplates.setdefault(n[: -len("_Nameplate")], o)  # first found wins (cardskinparts first)
+    return _nameplates
+
+
+def extract_missing_nameplates():
+    """Fill in <id>_name.webp for cards in cards.json that have none, without re-extracting art."""
+    out = mkdir("cards")
+    cards = json.loads((OUT / "cards.json").read_text())
+    found = 0
+    for c in cards:
+        if c.get("nameplate"):
+            continue
+        np = all_nameplates().get(c["name"].replace(" ", "_"))
+        if np:
+            np.read().image.save(out / f"{c['id']}_name.webp", quality=90)
+            c["nameplate"] = True
+            found += 1
+            print("nameplate", c["id"], c["name"])
+    (OUT / "cards.json").write_text(json.dumps(cards, indent=1))
+    print(found, "nameplates added;", sum(not c.get("nameplate") for c in cards), "cards still without one")
+
+
 def extract_cards():
     out = mkdir("cards")
     index = {}
@@ -313,7 +368,7 @@ def extract_cards():
                 "type": "spell" if m["kind"][0] == "S" else "unit",
                 "legendary": m["kind"][1] == "C",
             }
-            np = nameplates.get(m["name"])
+            np = nameplates.get(m["name"]) or all_nameplates().get(m["name"])
             if np:
                 np.read().image.save(out / f"{key}_name.webp", quality=90)
                 entry["nameplate"] = True
@@ -325,9 +380,14 @@ def extract_cards():
 
 
 if __name__ == "__main__":
+    if "--nameplates" in sys.argv:  # only add what an earlier extraction missed
+        extract_missing_nameplates()
+        extract_rarity_icons()
+        sys.exit()
     extract_frames()
     extract_core()
     extract_icons_fonts()
+    extract_rarity_icons()
     extract_text_sprites()
     if not SKIP_ART:
         extract_cards()

@@ -81,7 +81,25 @@ const L = {
     border: 0.035, borderColor: "#0b0a10",
   },
   trigger: { y: -0.91, size: 0.229 },
+  // The two looks of a normal (not full-art) card, measured from in-game captures of Robin Hood
+  // mapped onto the frame's visible card (quad px x 79-1416, y 51-1983).
+  // Hand view: the card in hand / on the board. The art stops at the panel, the name is plain
+  // text (Font_Body_Montserrat-Black), never the nameplate logo.
+  // rules: the text box and its largest font size, fitted to the capture's line widths and breaks
+  // ("On Reveal: Deal 2" / "damage to all" / "enemies."); longer texts shrink to fit, like TMP auto-size
+  hand: { panelTop: 0.172, nameY: 0.03, nameFont: 0.111, rules: { y: -0.397, w: 1.0, h: 0.5, font: 0.108, lineEm: 1.046 } },
+  // Inspect view: the card zoomed in. The art runs down to the panel (shader _ArtFade_MinMax),
+  // the nameplate logo sits on that edge, the panel is empty, and the bottom border carries the
+  // credits (left) and the set symbol (right). No gem, stats, tag, glyphs or rules text.
+  inspect: {
+    panelTop: -0.41, nameY: -0.342, plateW: 1.227,
+    credits: { x: -0.595, y: [-0.871, -0.91, -0.951], font: 0.033, color: "#16141a" },
+    // rarity symbol (prefab SPR_Rarity, sprite CardRarity_<Rarity>_Icon), tinted like the credits
+    rarity: { x: 0.554, y: -0.893, size: 0.137 },
+  },
 };
+// "game" in the name font list = the game's own title style (Montserrat Black, white, soft shadow)
+export const GAME_NAME_FONT = "game";
 
 // ---------- image cache ----------
 const cache = new Map();
@@ -226,10 +244,10 @@ function layoutRules(g, tokens, size, maxW, sprites) {
 
 // outline: dark stroke + soft shadow so the text stays readable straight on the art
 // (full art with a faint or no panel)
-async function drawRules(g, text, outline = false) {
+async function drawRules(g, text, outline = false, R = L.rules) {
   if (!text.trim()) return;
   const sprites = await loadTextSprites();
-  const box = { x: X(-L.rules.w / 2), y: Y(L.rules.y + L.rules.h / 2), w: U(L.rules.w), h: U(L.rules.h) };
+  const box = { x: X(-R.w / 2), y: Y(R.y + R.h / 2), w: U(R.w), h: U(R.h) };
   const tokens = tokenize(text, sprites);
   const images = Object.fromEntries(
     await Promise.all(
@@ -240,14 +258,15 @@ async function drawRules(g, text, outline = false) {
     )
   );
   const F = RULES_FONT;
-  const blockH = (n, size) => (F.ascent + F.descent + (n - 1) * (F.lineHeight + F.lineSpacing)) * size;
-  let size = U(L.rules.font);
+  const lineEm = R.lineEm ?? F.lineHeight + F.lineSpacing; // line pitch in ems
+  const blockH = (n, size) => (F.ascent + F.descent + (n - 1) * lineEm) * size;
+  let size = U(R.font);
   let lines;
   for (; size >= 30; size -= 2) {
     lines = layoutRules(g, tokens, size, box.w, sprites);
     if (blockH(lines.length, size) <= box.h) break;
   }
-  const lh = (F.lineHeight + F.lineSpacing) * size;
+  const lh = lineEm * size;
   let baseline = box.y + (box.h - blockH(lines.length, size)) / 2 + F.ascent * size;
   g.textAlign = "left";
   g.textBaseline = "alphabetic";
@@ -295,17 +314,25 @@ export async function renderCard(s) {
   const F = (p) => gameAsset("frames/rendered/" + p);
   const FT = full ? `${type}_full_` : `${type}_`;
   const hasText = !!(s.description || "").trim();
-  // full art without stats or rules text = the game's ArtView (printed promo look)
-  const artView = full && !s.showStats && !hasText;
-  const showFrame = !full || s.showStats;
+  // Four forms, as in the game: every frame skin has an Info view (rules box, stats) and an Art
+  // view (nameplate logo, credits, rarity icon), and the skin itself is bordered or borderless.
+  //   info + border = hand    info + borderless = full
+  //   art + border  = inspect art + borderless  = artView (printed promo look)
+  const artForm = s.form === "art";
+  const artView = full && artForm;
+  const inspect = !full && artForm;
+  const hand = !full && !artForm;
+  const stats = s.showStats && !artForm;
+  const showFrame = !full || stats;
   const C = (p) => gameAsset("core/" + p + ".png");
 
-  const [shape, artMask, frame, legendTag, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype, editionBadge] =
+  const rarity = RARITIES[s.rarity] ? s.rarity : s.legendary ? "legendary" : "common";
+  const [shape, artMask, frame, legendTag, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype, editionBadge, rarityIcon] =
     await Promise.all([
       loadImage(F(`${FT}shape.png`)),
       loadImage(F(`${FT}artmask.png`)),
       showFrame ? loadImage(F(`${FT}${finish}_${color}.png`)) : null,
-      s.legendary && showFrame && !full ? loadImage(gameAsset("frames/Frame_Minion_LegendaryTag_Mask.png")) : null,
+      s.legendary && showFrame && !full && !inspect ? loadImage(gameAsset("frames/Frame_Minion_LegendaryTag_Mask.png")) : null,
       loadImage(s.mainImage),
       loadImage(s.foregroundImage),
       loadImage(s.frameBreakImage),
@@ -317,6 +344,7 @@ export async function renderCard(s) {
       loadImage(C("CardInfo_Separator")),
       align.sprite ? loadImage(C(align.sprite)) : null,
       artView ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
+      artForm ? loadImage(gameAsset(`icons/rarity_${rarity}.png`)) : null,
     ]);
   const glyphs = await Promise.all((s.glyphs || []).map((k) => loadImage(gameAsset(`icons/glyph_${k}.png`))));
 
@@ -341,14 +369,15 @@ export async function renderCard(s) {
   // 2. art, clipped to the art window and faded out above the info panel
   //    (full art: no fade, a translucent info square behind the text instead)
   let artRect = null;
-  const panelTop = full ? -1 + L.info.h : L.artFadeTop;
+  // NO-ART-FADE: was L.artFadeTop (top of the fade); now the hard cut line, so the frame break is cut where the art ends
+  const panelTop = full ? -1 + L.info.h : inspect ? L.inspect.panelTop : L.hand.panelTop;
   {
     const art = canvas();
     const ag = art.getContext("2d");
     if (bg) artRect = drawCover(ag, bg, s.zoom, s.offsetX, s.offsetY);
     // foreground: extra art drawn over the main image, still inside the frame
     if (fgUnder && artRect) ag.drawImage(fgUnder, artRect.x, artRect.y, artRect.w, artRect.h);
-    if (full && hasText && s.infoPanel !== false) {
+    if (full && !artForm && hasText && s.infoPanel !== false) {
       ag.globalAlpha = s.panelOpacity ?? L.info.opacity;
       ag.fillStyle = s.panelColor || FRAME_BG;
       ag.beginPath();
@@ -363,12 +392,14 @@ export async function renderCard(s) {
       ag.drawImage(shape, OX + b, OX + b, QUAD_W - 2 * b, QUAD_H - 2 * b);
     } else ag.drawImage(artMask, OX, OX, QUAD_W, QUAD_H);
     if (!full && bg && s.infoPanel !== false) {
+      /* NO-ART-FADE: the gradient fade, replaced by a hard cut at the panel top
       const fade = ag.createLinearGradient(0, Y(L.artFadeTop), 0, Y(L.artFadeBottom));
       fade.addColorStop(0, "rgba(0,0,0,1)");
       fade.addColorStop(1, "rgba(0,0,0,0)");
       ag.fillStyle = fade;
       ag.fillRect(0, 0, CARD_W, Y(L.artFadeBottom));
-      ag.clearRect(0, Y(L.artFadeBottom), CARD_W, CARD_H);
+      NO-ART-FADE */
+      ag.clearRect(0, Y(panelTop), CARD_W, CARD_H);
     }
     g.drawImage(art, 0, 0);
   }
@@ -383,7 +414,7 @@ export async function renderCard(s) {
   }
 
   // 4b. mana gem: on top of the border, but under the frame break (the character can cover it)
-  if (s.showStats) {
+  if (stats) {
     const gs = s.legendary ? L.mana.sizeLegendary : L.mana.size;
     place(g, gem, L.mana.x, L.mana.y, gs, gs);
     g.font = `900 ${U(L.mana.font)}px Montserrat, sans-serif`;
@@ -395,7 +426,8 @@ export async function renderCard(s) {
   // 5. frame break: character layers above the frame and the gem. Only the text block (name,
   //    tag, rules text and stats, from the top of the panel down, across the card) hides them;
   //    the border never cuts them and outside the card they show freely.
-  if (fg) {
+  // only full-art cards break the frame; on normal cards (hand and inspect views) the art stays inside
+  if (fg && full) {
     if (!artRect) artRect = { x: OX, y: OX, w: QUAD_W, h: QUAD_H };
     if (artView) {
       // art view: the character may cover the thin border, but stays inside the card shape
@@ -415,7 +447,7 @@ export async function renderCard(s) {
       const bg2 = block.getContext("2d");
       bg2.drawImage(artMask, OX, OX, QUAD_W, QUAD_H);
       bg2.clearRect(0, 0, CARD_W, Y(panelTop));
-      if (s.showStats && type === "unit") {
+      if (stats && type === "unit") {
         bg2.fillStyle = "#000";
         bg2.fillRect(X(L.statBand.x - L.statBand.w / 2), Y(L.statBand.y + L.statBand.h / 2), U(L.statBand.w), U(L.statBand.h));
       }
@@ -426,7 +458,7 @@ export async function renderCard(s) {
   }
 
   // 6. keyword glyphs down the right edge
-  glyphs.filter(Boolean).forEach((img, i) => {
+  if (!artForm) glyphs.filter(Boolean).forEach((img, i) => {
     const size = U(0.15);
     const cx = X(0.56);
     const cy = Y(0.86) + i * size * 1.15;
@@ -434,18 +466,36 @@ export async function renderCard(s) {
     g.drawImage(img, cx - (img.width * sc) / 2, cy - (img.height * sc) / 2, img.width * sc, img.height * sc);
   });
 
-  // 7. name: the game's nameplate art, or text
-  const nameY = (artView ? L.artView.nameY : L.name.y) + s.nameOffsetY / PX;
-  const nameScale = artView ? L.artView.plateW / L.name.plateW : 1;
-  if (nameImg) {
-    const w = U(L.name.plateW) * s.nameZoom * nameScale;
+  // 7. name: the game's nameplate art, or text. The hand view never shows the nameplate.
+  const nameY = (artView ? L.artView.nameY : inspect ? L.inspect.nameY : hand ? L.hand.nameY : L.name.y) + s.nameOffsetY / PX;
+  const plateW = artView ? L.artView.plateW : inspect ? L.inspect.plateW : L.name.plateW;
+  const nameScale = plateW / L.name.plateW;
+  if (nameImg && !hand) {
+    const w = U(plateW) * s.nameZoom;
     const h = (nameImg.height / nameImg.width) * w;
     g.drawImage(nameImg, X(0) - w / 2, Y(nameY) - h / 2, w, h);
+  } else if (s.name && s.nameFont === GAME_NAME_FONT) {
+    // the game's title style: Montserrat Black, white, soft drop shadow, no outline
+    let size = U(L.hand.nameFont) * s.nameZoom * (hand ? 1 : nameScale);
+    g.font = `900 ${size}px Montserrat, sans-serif`;
+    const mw = g.measureText(s.name).width;
+    const maxW = U(artView || inspect ? plateW : L.name.w);
+    if (mw > maxW) size *= maxW / mw;
+    g.font = `900 ${size}px Montserrat, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.shadowColor = "rgba(8,2,16,0.75)";
+    g.shadowBlur = size * 0.12;
+    g.shadowOffsetY = size * 0.05;
+    g.fillStyle = "#fff";
+    g.fillText(s.name, X(0), Y(nameY));
+    g.shadowColor = "transparent";
+    g.shadowBlur = g.shadowOffsetY = 0;
   } else if (s.name) {
     let size = U(0.2) * s.nameZoom * nameScale;
     g.font = `${size}px "${s.nameFont}"`;
     const mw = g.measureText(s.name).width;
-    const maxW = U(artView ? L.artView.plateW : L.name.w);
+    const maxW = U(artView || inspect ? plateW : L.name.w);
     if (mw > maxW) size *= maxW / mw;
     g.font = `${size}px "${s.nameFont}"`;
     g.textAlign = "center";
@@ -455,6 +505,7 @@ export async function renderCard(s) {
     g.shadowOffsetY = 6;
     outlined(g, s.name, X(0), Y(nameY), s.nameColor, s.nameOutlineColor, size * 0.18);
     g.shadowColor = "transparent";
+    g.shadowBlur = g.shadowOffsetY = 0;
     outlined(g, s.name, X(0), Y(nameY), s.nameColor, null, 0);
   }
 
@@ -491,7 +542,18 @@ export async function renderCard(s) {
     g.shadowBlur = U(0.01);
     g.fillStyle = "#fff";
     lines.filter(Boolean).forEach((t, i) => g.fillText(t, X(ci.x), Y(ci.y[i]))); // no gaps for empty lines
+    drawRarity(g, rarityIcon, "#fff");
     g.shadowColor = "transparent";
+  } else if (inspect) {
+    // credits on the bottom border, set symbol on the right
+    const c = L.inspect.credits;
+    const lines = [(s.setLine || "").toUpperCase(), s.illustrator ? `ILLUS // ${s.illustrator}` : "", s.footer || ""];
+    g.font = `700 ${U(c.font)}px Montserrat, sans-serif`;
+    g.textAlign = "left";
+    g.textBaseline = "middle";
+    g.fillStyle = c.color;
+    lines.filter(Boolean).forEach((t, i) => g.fillText(t, X(c.x), Y(c.y[i])));
+    drawRarity(g, rarityIcon, c.color);
   } else if (subtype) {
     place(g, subtype, 0, L.subtype.y, L.subtype.w, L.subtype.h);
     g.font = `700 ${U(L.subtype.font)}px Montserrat, sans-serif`;
@@ -509,10 +571,11 @@ export async function renderCard(s) {
   }
 
   // 9. rules text
-  await drawRules(g, s.description || "", full && (s.panelOpacity ?? 0) < 0.6);
+  if (!artForm)
+    await drawRules(g, s.description || "", full && (s.panelOpacity ?? 0) < 0.6, hand ? L.hand.rules : L.rules);
 
   // 10. stats (the mana gem is drawn earlier, under the frame break)
-  if (s.showStats) {
+  if (stats) {
     if (type === "unit") {
       place(g, band, L.statBand.x, L.statBand.y, L.statBand.w, L.statBand.h);
       place(g, power, L.power.icon.x, L.power.icon.y, L.power.icon.w, L.power.icon.h);
@@ -526,6 +589,19 @@ export async function renderCard(s) {
     }
   }
   return out;
+}
+
+// Rarity symbol of the Art form (prefab SPR_Rarity): the game's white sprite, tinted
+function drawRarity(g, icon, color) {
+  if (!icon) return;
+  const r = L.inspect.rarity;
+  const tint = canvas(U(r.size), U(r.size));
+  const tg = tint.getContext("2d");
+  tg.drawImage(icon, 0, 0, tint.width, tint.height);
+  tg.globalCompositeOperation = "source-in";
+  tg.fillStyle = color;
+  tg.fillRect(0, 0, tint.width, tint.height);
+  g.drawImage(tint, X(r.x) - tint.width / 2, Y(r.y) - tint.height / 2);
 }
 
 // ---------- slab (collector case) ----------
