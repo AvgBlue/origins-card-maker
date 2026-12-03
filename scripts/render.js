@@ -433,7 +433,9 @@ export async function renderCard(s) {
   const inspect = !thin && artForm;
   const hand = !thin && !artForm;
   const stats = s.showStats && !artForm;
-  const showFrame = !thin || stats || (artView && !!customColor);
+  // NoFrame Thin: no border and no frame colour at all, just the art (transparent wherever it ends)
+  const bare = thin && layout === "noframe";
+  const showFrame = !bare && (!thin || stats || (artView && !!customColor));
   const breakView = artForm ? "break" : s.frameBreak ? "infobreak" : null; // frame break: Art form, or Info if asked
   const C = (p) => gameAsset("core/" + p + ".png");
 
@@ -474,15 +476,17 @@ export async function renderCard(s) {
     return out;
   }
 
-  // 1. card-shaped base in the frame's background colour
-  g.drawImage(shape, OX, OX, QUAD_W, QUAD_H);
-  g.globalCompositeOperation = "source-in";
-  // thin border: the margin around the art window is the frame colour on both forms, so the Info
-  // card's border matches the Art card's (normal border: the dark panel colour, as in the game)
-  g.fillStyle = artView ? customColor || L.artView.borderColor
-    : thin && customColor ? customColor : s.panelColor || FRAME_BG;
-  g.fillRect(0, 0, CARD_W, CARD_H);
-  g.globalCompositeOperation = "source-over";
+  // 1. card-shaped base in the frame's background colour (none for NoFrame Thin: transparent)
+  if (!bare) {
+    g.drawImage(shape, OX, OX, QUAD_W, QUAD_H);
+    g.globalCompositeOperation = "source-in";
+    // thin border: the margin around the art window is the frame colour on both forms, so the Info
+    // card's border matches the Art card's (normal border: the dark panel colour, as in the game)
+    g.fillStyle = artView ? customColor || L.artView.borderColor
+      : thin && customColor ? customColor : s.panelColor || FRAME_BG;
+    g.fillRect(0, 0, CARD_W, CARD_H);
+    g.globalCompositeOperation = "source-over";
+  }
   const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask) : frame;
   // The thin (low-profile) frame sits behind the artwork on both forms, so the art covers it where
   // the style's window reaches (Ghost, NoFrame) and both forms show the same border.
