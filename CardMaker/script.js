@@ -595,6 +595,65 @@ function importCard() {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
 
+// Drag & drop images onto the cards (as in the original card maker): three zones over the card area
+// (.card-pair: the card shown, or both cards side by side) appear while a file is dragged over it.
+// The zone under the pointer is highlighted and gets the image: top = frame break, middle = main
+// image, bottom = name image. A dropped .origcard file is imported instead.
+(function setupCardImageDrop() {
+  const area = document.querySelector(".card-pair");
+  const zones = { frameBreakImage: $("frameBreakDropZone"), mainImage: $("mainImageDropZone"), titleImage: $("titleImageDropZone") };
+  const handlers = { frameBreakImage: frameBreakImageChange, mainImage: mainImageChange, titleImage: titleImageChange };
+  if (!area || Object.values(zones).some((z) => !z)) return;
+  const isFileDrag = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
+  let target = null;
+
+  const show = (on) => {
+    area.classList.toggle("drop-mode", on);
+    Object.values(zones).forEach((z) => z.classList.toggle("active", on));
+    if (!on) highlight(null);
+  };
+  const highlight = (key) => {
+    target = key;
+    for (const [k, z] of Object.entries(zones)) z.classList.toggle("highlight", k === key);
+  };
+  // the zone at the pointer's height (the gaps between zones go to the nearest one)
+  const zoneAt = (clientY) => {
+    let best = null, bestDist = Infinity;
+    for (const [k, z] of Object.entries(zones)) {
+      const r = z.getBoundingClientRect();
+      const d = clientY < r.top ? r.top - clientY : clientY > r.bottom ? clientY - r.bottom : 0;
+      if (d < bestDist) { best = k; bestDist = d; }
+    }
+    return best;
+  };
+
+  ["dragenter", "dragover"].forEach((type) =>
+    area.addEventListener(type, (e) => {
+      if (!isFileDrag(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+      show(true);
+      highlight(zoneAt(e.clientY));
+    })
+  );
+  area.addEventListener("dragleave", (e) => {
+    if (!area.contains(e.relatedTarget)) show(false);
+  });
+  area.addEventListener("drop", (e) => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    const key = target || zoneAt(e.clientY);
+    show(false);
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    if (file.name.toLowerCase().endsWith(CARD_FILE_EXT)) importCardFile(file);
+    else if (file.type.startsWith("image/")) handlers[key]({ target: { files: [file] } });
+  });
+  document.addEventListener("dragend", () => show(false));
+  document.addEventListener("drop", (e) => { if (!area.contains(e.target)) show(false); });
+  document.addEventListener("keyup", (e) => { if (e.key === "Escape") show(false); });
+})();
+
 let mouseOverCreditsButton = false;
 let mouseOverCreditsPopup = false;
 

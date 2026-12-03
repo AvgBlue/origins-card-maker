@@ -276,9 +276,10 @@ a.default-button:focus .patreon-logo {
     left: 10px; /* inside padding */
     right: 10px;
     border: 2px dashed #4fc3ffAA;
+    z-index: 5;
     border-radius: 8px;
     color: #ffffffcc;
-    font: 600 0.9rem 'Montserrat', sans-serif;
+    font: 700 clamp(0.9rem, 1.4vw, 1.3rem) 'Montserrat', sans-serif;
     text-align: center;
     display: flex;
     align-items: center;
@@ -289,11 +290,12 @@ a.default-button:focus .patreon-logo {
     backdrop-filter: blur(2px);
 }
 .preview-drop-zone.active { opacity: 1; }
-/* Frame break at very top, title at bottom, main fills center */
-#frameBreakDropZone { top: 10px; height: 120px; }
-#titleImageDropZone { height: 120px; bottom: 10px; }
-/* Main zone stretches between the two fixed-height zones */
-#mainImageDropZone { top: 130px; bottom: 130px; }
+/* The zones cover the card area (.card-pair: one card, or both side by side): frame break at the
+   top, name image at the bottom, the main image fills the middle */
+.card-pair { position: relative; }
+#frameBreakDropZone { top: 10px; height: 20%; }
+#titleImageDropZone { bottom: 10px; height: 20%; }
+#mainImageDropZone { top: calc(20% + 18px); bottom: calc(20% + 18px); }
 /* When user is dragging files, enable pointer so drops register */
 .drop-mode .preview-drop-zone { pointer-events: auto; }
 .preview-drop-zone.highlight { background: rgba(79,195,255,0.15); border-color:#b3e0ff; color:#fff; }

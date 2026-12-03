@@ -53,13 +53,15 @@
                 <button type="button" class="default-button card-pill card-download" title="Save the card shown as a PNG" onclick="downloadCard()">Download</button>
             </div>
             <div class="card-pair">
+            <!-- Drag & drop zones for images, shown while a file is dragged over the cards: they cover
+                 the card shown (one card) or both cards (side by side). Top: frame break, middle:
+                 main image, bottom: name image. -->
+            <div id="frameBreakDropZone" class="preview-drop-zone">Drop Frame Break Image Here</div>
+            <div id="mainImageDropZone" class="preview-drop-zone">Drop Main Image Here</div>
+            <div id="titleImageDropZone" class="preview-drop-zone">Drop Name Image Here</div>
             <div class="result-div" id="resultDiv">
                 <div class="card-caption">Info</div>
                 <canvas id="cardImage" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
-                <!-- Drag & Drop overlays for images (z-order based on DOM order) -->
-                <div id="frameBreakDropZone" class="preview-drop-zone">Drop Frame Break Image Here</div>
-                <div id="mainImageDropZone" class="preview-drop-zone">Drop Main Image Here</div>
-                <div id="titleImageDropZone" class="preview-drop-zone">Drop Name Image Here</div>
                 <div class="info-controls">
                 <div class="break-group">
                     <label class="slab-switch break-switch" title="Let the character break out of the frame on the Info form too (it never covers the text panel)">
