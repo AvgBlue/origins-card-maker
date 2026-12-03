@@ -188,6 +188,11 @@
                     </select>
                     <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (Info form, not for the Standard layout)" class="default-slider" style="width: 74px;" oninput="updateResult()">
                 </div>
+                <div style="display: flex; justify-content: space-evenly; align-items: center;">
+                    <h2 style="margin: 0; width: 88px; margin-right: 6px;">Text box:</h2>
+                    <input type="color" id="panelColor" name="panelColor" class="default-input" value="#250f39" title="Colour of the Info card's text box (the game's dark purple by default)" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" oninput="updateResult()">
+                    <button class="default-button reset-button" title="Back to the game's dark purple" onclick="resetPanelColor()"></button>
+                </div>
                 <!-- Frame break on the Info form: set with the switch by the Info card -->
                 <input type="checkbox" id="frameBreak" name="frameBreak" hidden>
                 <div style="display: flex; justify-content: space-evenly;">

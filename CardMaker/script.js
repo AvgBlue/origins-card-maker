@@ -73,6 +73,7 @@ function updateResult() {
     form: $("cardForm").value,
     rarity: $("rarity").value,
     panelOpacity: $("panelOpacity").value / 100,
+    panelColor: $("panelColor").value,
   });
   Object.assign(cardSettings, imagesBase64);
   const defaultArtColor = cardSettings.border === "thin" ? "#ffffff" : "#16141a";
@@ -93,6 +94,12 @@ function updateResult() {
     t.closest(".slab-switch").classList.toggle("is-on", cardSettings.frameBreak);
   });
   requestRender();
+}
+
+// Text box colour back to the game's dark purple
+function resetPanelColor() {
+  $("panelColor").value = $("panelColor").defaultValue;
+  updateResult();
 }
 
 // Frame break switches by the Info card (the setting lives in the hidden #frameBreak box)
@@ -381,7 +388,7 @@ async function exportCard() {
         description: { raw: val("description", "") },
         alignment: val("alignment", "none"),
         legendary: chk("legendary"),
-        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
+        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), panelColor: val("panelColor", "#250f39"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
         images: {
           main: {
             file: imageRef(imagesBase64.mainImage, "main.png"),
@@ -505,6 +512,7 @@ async function importCardFile(file) {
     setVal("rarity", frame.rarity || "auto");
     $("panelOpacity").disabled = true; // so the saved slider value is applied below
     $("frameBreak").checked = !!frame.frameBreak;
+    setVal("panelColor", isHexColor(frame.panelColor) ? frame.panelColor : $("panelColor").defaultValue); // older files: the game's purple
     // older files only had "fullArt": thin border + LowProfile layout
     setLayout(
       frame.border === "thin" || (!frame.border && frame.fullArt) ? "thin" : "normal",
@@ -678,6 +686,7 @@ Object.assign(window, {
   setForm,
   setSlab,
   setFrameBreak,
+  resetPanelColor,
   selectArt,
   selectSlab,
   closePopup,
