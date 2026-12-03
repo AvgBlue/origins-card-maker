@@ -21,7 +21,7 @@
         </div>
         <div class="divider-div">
             <div class="card-column">
-            <!-- Info / Art switch: same setting as the Form picker in the editor -->
+            <!-- Info / Art switch below the card, when there is room for one card only; wide screens show both forms side by side -->
             <div class="form-switch" title="Swap the card between its Info form (rules and stats) and its Art form (logo and credits)">
                 <button type="button" class="form-switch-label" data-form="info" onclick="setForm('info')">Info</button>
                 <label class="form-switch-track">
@@ -30,12 +30,20 @@
                 </label>
                 <button type="button" class="form-switch-label" data-form="art" onclick="setForm('art')">Art</button>
             </div>
+            <div class="card-pair">
             <div class="result-div" id="resultDiv">
+                <div class="card-caption">Info</div>
                 <canvas id="cardImage" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
                 <!-- Drag & Drop overlays for images (z-order based on DOM order) -->
                 <div id="frameBreakDropZone" class="preview-drop-zone">Drop Frame Break Image Here</div>
                 <div id="mainImageDropZone" class="preview-drop-zone">Drop Main Image Here</div>
                 <div id="titleImageDropZone" class="preview-drop-zone">Drop Name Image Here</div>
+            </div>
+            <!-- the Art form, shown next to the Info form on computers -->
+            <div class="result-div" id="resultDivArt">
+                <div class="card-caption">Art</div>
+                <canvas id="cardImageArt" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
+            </div>
             </div>
             </div>
             <div class="editor-div">
@@ -113,13 +121,8 @@
                 <input type="range" id="imageZoom" name="imageZoom" min="-50" max="150" value="0" class="default-slider" style="width: 200px;" title="Image zoom (drag the card to move the image)" oninput="updateResult()">
                 <hr>
                 <button id="selectFrameButton" class="default-button" style="width: 212px;" onclick="selectFrame()">Select Frame</button>
-                <div style="display: flex; justify-content: space-evenly; align-items: center;">
-                    <h2 style="margin: 0; width: 70px; margin-right: 8px;">Form:</h2>
-                    <select id="cardForm" name="cardForm" class="default-input" title="Info: the card with its rules box, stats and text title. Art: the clean art card with the nameplate logo, credits and rarity symbol." style="width: 126px;" onchange="updateResult()">
-                        <option value="info">Info</option>
-                        <option value="art">Art</option>
-                    </select>
-                </div>
+                <!-- the form shown on phones (Info / Art switch below the card) -->
+                <input type="hidden" id="cardForm" name="cardForm" value="info">
                 <div style="display: flex; justify-content: space-evenly; align-items: center;">
                     <h2 style="margin: 0; width: 70px; margin-right: 8px;">Rarity:</h2>
                     <select id="rarity" name="rarity" class="default-input" title="The rarity symbol on the Art form. Auto: Legendary cards get L, the rest C." style="width: 126px;" onchange="updateResult()">
@@ -230,7 +233,7 @@
             <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
             <h2>Frame and Keywords:</h2>
             <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures. Select Keywords adds keyword glyphs down the right edge.</p>
-            <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text (pick <i>Game title</i> as the font for the game's own style), and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
+            <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side and Download Card saves both; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text (pick <i>Game title</i> as the font for the game's own style), and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
             <p><b>Borderless</b> switches to the game's "low profile" frame, used by its full-art variants: the art fills the whole card. On the Info form the name and rules text sit on a see-through panel, and the slider next to it sets how see-through it is; the character can also break out of the frame (Upload Frame Break). On the Art form you get the look of the printed promos: a big logo and an edition badge. Picking one of the game's alternate arts (variant 010 and up) turns it on. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency. Tick Slab to show the card in the game's graded slab, rendered from the slab model in the game files. Edit picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>

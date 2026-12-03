@@ -97,24 +97,44 @@ function requestRender() {
 }
 
 
-// Renders the card with the current settings and draws it on the canvas
+// With room for two cards next to the editor (two 460px cards + the 320px editor), the Info and
+// Art forms are shown side by side; narrower screens (small PC windows, phones) show one card,
+// picked with the switch. Same breakpoint as in cardmaker.css.
+const wideScreen = window.matchMedia("(min-width: 1280px)");
+const showBothForms = () => wideScreen.matches;
+wideScreen.addEventListener("change", () => renderCard(true));
+
+// Copies a rendered card onto a preview canvas
+function paint(id, canvas) {
+  const target = $(id);
+  if (target.width !== canvas.width || target.height !== canvas.height) {
+    target.width = canvas.width;
+    target.height = canvas.height;
+  }
+  const ctx = target.getContext("2d");
+  ctx.clearRect(0, 0, target.width, target.height);
+  ctx.drawImage(canvas, 0, 0);
+}
+
+// Renders the card with the current settings and draws it on the canvas (both forms on computers)
 // skipCheck: If true, renders regardless of changes
 async function renderCard(skipCheck = false) {
   isRendering = true;
-  const currentSettings = JSON.stringify(cardSettings);
+  const both = showBothForms();
+  const currentSettings = JSON.stringify(cardSettings) + both;
   if (currentSettings !== lastRenderedSettings || skipCheck) {
     lastRenderedSettings = currentSettings;
     try {
-      const canvas = await render(cardSettings);
-      const cardCanvas = $("cardImage");
-      if (cardCanvas.width !== canvas.width || cardCanvas.height !== canvas.height) {
-        cardCanvas.width = canvas.width;
-        cardCanvas.height = canvas.height;
+      if (both) {
+        const [info, art] = await Promise.all([
+          render({ ...cardSettings, form: "info" }),
+          render({ ...cardSettings, form: "art" }),
+        ]);
+        paint("cardImage", info);
+        paint("cardImageArt", art);
+      } else {
+        paint("cardImage", await render(cardSettings));
       }
-      // Replace canvas content
-      const ctx = cardCanvas.getContext("2d");
-      ctx.clearRect(0, 0, cardCanvas.width, cardCanvas.height);
-      ctx.drawImage(canvas, 0, 0);
     } catch (error) {
       console.error("Error rendering card:", error);
     }
@@ -233,18 +253,23 @@ function clearBackground() {
 }
 
 
-// Downloads the current card as PNG
+// Downloads the card as PNG: both forms on computers, the shown form on phones
 function downloadCard() {
-  const cardCanvas = $("cardImage");
   const name = $("name").value;
-  cardCanvas.toBlob((blob) => {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    const suffix = $("slab").checked ? "-slab" : "";
-    link.download = name ? `OriginsCard-${name.replace(/[^a-zA-Z0-9]/g, "_")}${suffix}.png` : `OriginsCard${suffix}.png`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }, "image/png");
+  const base = name ? `OriginsCard-${name.replace(/[^a-zA-Z0-9]/g, "_")}` : "OriginsCard";
+  const slab = $("slab").checked ? "-slab" : "";
+  const files = showBothForms()
+    ? [["cardImage", "-info"], ["cardImageArt", "-art"]]
+    : [["cardImage", `-${cardSettings.form === "art" ? "art" : "info"}`]];
+  files.forEach(([id, form]) =>
+    $(id).toBlob((blob) => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${base}${form}${slab}.png`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }, "image/png")
+  );
 }
 
 // --- Export / Import helpers ---
@@ -539,32 +564,33 @@ function dragMove(x, y) {
 }
 const dragEnd = () => (isDragging = false);
 
-// Mouse events
-cardCanvas.addEventListener("mousedown", (e) => dragStart(e.clientX, e.clientY));
-cardCanvas.addEventListener("mousemove", (e) => dragMove(e.clientX, e.clientY));
-cardCanvas.addEventListener("mouseup", dragEnd);
-cardCanvas.addEventListener("mouseleave", dragEnd);
-cardCanvas.addEventListener("dblclick", () => {
-  offsetX = offsetY = 0;
-  updateResult();
-});
-
-// Touch events for mobile
-cardCanvas.addEventListener("touchstart", (e) => {
-  if (e.touches.length === 1) dragStart(e.touches[0].clientX, e.touches[0].clientY);
-});
-cardCanvas.addEventListener(
-  "touchmove",
-  (e) => {
-    if (isDragging && e.touches.length === 1) {
-      dragMove(e.touches[0].clientX, e.touches[0].clientY);
-      e.preventDefault(); // Prevent scrolling while dragging
-    }
-  },
-  { passive: false }
-);
-cardCanvas.addEventListener("touchend", dragEnd);
-cardCanvas.addEventListener("touchcancel", dragEnd);
+// Mouse and touch events, on both previews (Info and Art)
+for (const c of [cardCanvas, $("cardImageArt")]) {
+  c.ondragstart = () => false;
+  c.addEventListener("mousedown", (e) => dragStart(e.clientX, e.clientY));
+  c.addEventListener("mousemove", (e) => dragMove(e.clientX, e.clientY));
+  c.addEventListener("mouseup", dragEnd);
+  c.addEventListener("mouseleave", dragEnd);
+  c.addEventListener("dblclick", () => {
+    offsetX = offsetY = 0;
+    updateResult();
+  });
+  c.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) dragStart(e.touches[0].clientX, e.touches[0].clientY);
+  });
+  c.addEventListener(
+    "touchmove",
+    (e) => {
+      if (isDragging && e.touches.length === 1) {
+        dragMove(e.touches[0].clientX, e.touches[0].clientY);
+        e.preventDefault(); // Prevent scrolling while dragging
+      }
+    },
+    { passive: false }
+  );
+  c.addEventListener("touchend", dragEnd);
+  c.addEventListener("touchcancel", dragEnd);
+}
 
 // Attach to the global window object (used by the inline handlers in index.html)
 Object.assign(window, {
