@@ -405,3 +405,62 @@ hr {
 .text-icon img { width: 100%; height: 100%; object-fit: contain; }
 .default-slider:disabled { opacity: 0.35; cursor: not-allowed; }
 .slab-form h2 { text-align: left; font-size: 1.1rem; margin: 8px 0 2px; }
+
+
+/* the card and its Info / Art switch, side by side */
+.card-column { display: flex; flex-direction: row; align-items: center; }
+@media (max-width: 960px) { .card-column { flex-direction: column; } }
+
+/* Info / Art switch beside the card (vertical; horizontal above the card on narrow screens) */
+.form-switch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 8px;
+    background-color: rgba(0, 0, 0, 0.5);
+    border-radius: 10px;
+    user-select: none;
+}
+.form-switch-label {
+    background: none;
+    border: none;
+    padding: 2px 4px;
+    color: rgba(255, 255, 255, 0.45);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 0.85em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+.form-switch:not(.is-art) [data-form="info"],
+.form-switch.is-art [data-form="art"] { color: #fff; }
+.form-switch-track {
+    position: relative;
+    width: 30px;
+    height: 58px;
+    border-radius: 15px;
+    background-color: rgb(37, 15, 57);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+}
+.form-switch-track input { position: absolute; opacity: 0; width: 0; height: 0; }
+.form-switch-knob {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: #fff;
+    transition: transform 0.18s ease;
+}
+.form-switch-track input:checked + .form-switch-knob { transform: translateY(28px); }
+.form-switch-track input:focus-visible + .form-switch-knob { outline: 2px solid rgb(29, 230, 239); outline-offset: 2px; }
+@media (max-width: 960px) {
+    .form-switch { flex-direction: row; padding: 6px 12px; }
+    .form-switch-track { width: 58px; height: 30px; }
+    .form-switch-track input:checked + .form-switch-knob { transform: translateX(28px); }
+}

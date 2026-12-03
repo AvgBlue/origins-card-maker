@@ -20,12 +20,23 @@
             <h1>Origins Card Maker</h1>
         </div>
         <div class="divider-div">
+            <div class="card-column">
+            <!-- Info / Art switch: same setting as the Form picker in the editor -->
+            <div class="form-switch" title="Swap the card between its Info form (rules and stats) and its Art form (logo and credits)">
+                <button type="button" class="form-switch-label" data-form="info" onclick="setForm('info')">Info</button>
+                <label class="form-switch-track">
+                    <input type="checkbox" id="formSwitch" aria-label="Art form" onchange="setForm(this.checked ? 'art' : 'info')">
+                    <span class="form-switch-knob"></span>
+                </label>
+                <button type="button" class="form-switch-label" data-form="art" onclick="setForm('art')">Art</button>
+            </div>
             <div class="result-div" id="resultDiv">
                 <canvas id="cardImage" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
                 <!-- Drag & Drop overlays for images (z-order based on DOM order) -->
                 <div id="frameBreakDropZone" class="preview-drop-zone">Drop Frame Break Image Here</div>
                 <div id="mainImageDropZone" class="preview-drop-zone">Drop Main Image Here</div>
                 <div id="titleImageDropZone" class="preview-drop-zone">Drop Name Image Here</div>
+            </div>
             </div>
             <div class="editor-div">
                 <div style="display: flex; justify-content: space-evenly;">

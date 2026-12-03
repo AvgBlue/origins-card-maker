@@ -73,7 +73,17 @@ function updateResult() {
     panelOpacity: $("panelOpacity").value / 100,
   });
   Object.assign(cardSettings, imagesBase64);
+  // keep the Info / Art switch next to the card in step with the Form picker
+  const art = cardSettings.form === "art";
+  $("formSwitch").checked = art;
+  $("formSwitch").closest(".form-switch").classList.toggle("is-art", art);
   requestRender();
+}
+
+// Info / Art switch next to the card
+function setForm(form) {
+  $("cardForm").value = form === "art" ? "art" : "info";
+  updateResult();
 }
 
 
@@ -569,6 +579,7 @@ Object.assign(window, {
   clearTitleImage,
   clearArt,
   setFullArt,
+  setForm,
   selectFrame,
   selectArt,
   selectKeywords,
