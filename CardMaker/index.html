@@ -21,7 +21,9 @@
         </div>
         <div class="divider-div">
             <div class="card-column">
-            <!-- Info / Art switch below the card, when there is room for one card only; wide screens show both forms side by side -->
+            <!-- Below the card, when there is room for one card only (wide screens show both forms side by side):
+                 the Info / Art switch, and the Slab switch while the Art form is shown -->
+            <div class="card-controls">
             <div class="form-switch" title="Swap the card between its Info form (rules and stats) and its Art form (logo and credits)">
                 <button type="button" class="form-switch-label" data-form="info" onclick="setForm('info')">Info</button>
                 <label class="form-switch-track">
@@ -29,6 +31,11 @@
                     <span class="form-switch-knob"></span>
                 </label>
                 <button type="button" class="form-switch-label" data-form="art" onclick="setForm('art')">Art</button>
+            </div>
+                <label class="slab-switch" title="Show the Art form in the game's graded collector slab (Edit in the editor sets its label)">
+                    <span class="form-switch-label">Slab</span>
+                    <span class="form-switch-track"><input type="checkbox" class="slab-toggle" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
+                </label>
             </div>
             <div class="card-pair">
             <div class="result-div" id="resultDiv">
@@ -43,6 +50,12 @@
             <div class="result-div" id="resultDivArt">
                 <div class="card-caption">Art</div>
                 <canvas id="cardImageArt" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
+                <div class="art-controls">
+                <label class="slab-switch" title="Show the Art form in the game's graded collector slab (Edit in the editor sets its label)">
+                    <span class="form-switch-label">Slab</span>
+                    <span class="form-switch-track"><input type="checkbox" class="slab-toggle" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
+                </label>
+                </div>
             </div>
             </div>
             </div>
@@ -150,8 +163,9 @@
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <h2 style="margin: 0; width: 96px; margin-right: 8px;">Slab:</h2>
-                    <input type="checkbox" id="slab" name="slab" title="Show the card in a graded collector slab" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="updateResult()">
-                    <button class="default-button" style="width: 68px;" onclick="selectSlab()">Edit</button>
+                    <!-- slab on/off lives on the Slab switch by the Art card; this hidden box holds the setting -->
+                    <input type="checkbox" id="slab" name="slab" hidden>
+                    <button class="default-button" style="width: 106px;" title="The slab's label: style, card name, tier, set, serial and grade" onclick="selectSlab()">Edit</button>
                 </div>
                 <hr>
                 <div style="display:flex; justify-content: space-between; width:212px;">
@@ -236,7 +250,7 @@
             <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side and Download Card saves both; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text (pick <i>Game title</i> as the font for the game's own style), and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
             <p><b>Borderless</b> switches to the game's "low profile" frame, used by its full-art variants: the art fills the whole card. On the Info form the name and rules text sit on a see-through panel, and the slider next to it sets how see-through it is; the character can also break out of the frame (Upload Frame Break). On the Art form you get the look of the printed promos: a big logo and an edition badge. Picking one of the game's alternate arts (variant 010 and up) turns it on. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
-            <p>Tick Background to put a solid colour behind the card instead of transparency. Tick Slab to show the card in the game's graded slab, rendered from the slab model in the game files. Edit picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
+            <p>Tick Background to put a solid colour behind the card instead of transparency. Turn on the Slab switch under the Art card (or next to the Info / Art switch) to show the Art form in the game's graded slab (the Info form never goes in the slab), rendered from the slab model in the game files. Edit picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
             <h2>Import and Export:</h2>
             <p>Export saves your card as a .origcard file with all its settings and images, so you can come back to it or share it. Import loads one back. You can also drop images onto the card, and a .origcard file onto the settings.</p>
             <h2>Credits:</h2>

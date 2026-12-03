@@ -687,7 +687,7 @@ export async function render(s) {
      "italic 400 80px Montserrat", "italic 700 80px Montserrat"].map((f) => document.fonts.load(f).catch(() => {}))
   );
   let card = await renderCard(s);
-  if (s.slab) card = await renderSlab(card, s);
+  if (s.slab && s.form === "art") card = await renderSlab(card, s); // the slab holds the Art form only
   if (!s.backgroundColor || s.backgroundColor === "transparent") return card;
   const out = canvas(card.width, card.height);
   const g = out.getContext("2d");

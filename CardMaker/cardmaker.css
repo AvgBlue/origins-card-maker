@@ -409,7 +409,21 @@ hr {
 
 /* the card with its Info / Art switch below it (same on every screen size) */
 .card-column { display: flex; flex-direction: column; align-items: center; }
-.card-column .form-switch { order: 1; margin-bottom: 10px; }
+.card-column .card-controls { order: 1; margin-bottom: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+/* the Slab switch: shown with the Art form (below the single card, or under the Art card on wide screens) */
+.slab-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background-color: rgba(0, 0, 0, 0.5);
+    border-radius: 10px;
+    user-select: none;
+    cursor: pointer;
+}
+.slab-switch.is-on .form-switch-label { color: #fff; }
+.card-controls:not(.is-art) .slab-switch { display: none; }
+.art-controls { display: none; justify-content: center; margin-top: 8px; }
 .card-pair { display: flex; flex-direction: row; align-items: flex-start; }
 .card-pair .result-div { width: 420px; min-width: 0; }
 .card-caption {
@@ -426,7 +440,8 @@ hr {
 /* room for two cards next to the editor: both forms side by side, captioned, no switch
    (the same 1280px breakpoint is in script.js) */
 @media (min-width: 1280px) {
-    .card-column .form-switch { display: none; }
+    .card-column .card-controls { display: none; }
+    .art-controls { display: flex; }
     .card-caption { display: block; }
 }
 /* less room (small windows, phones): one card, the form picked with the switch */
@@ -481,6 +496,7 @@ hr {
     transition: transform 0.18s ease;
 }
 .form-switch-track input:checked + .form-switch-knob { transform: translateX(28px); }
+.slab-switch .form-switch-track { display: block; }
 .form-switch-track input:focus-visible + .form-switch-knob { outline: 2px solid rgb(29, 230, 239); outline-offset: 2px; }
 
 

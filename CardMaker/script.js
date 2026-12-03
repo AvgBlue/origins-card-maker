@@ -73,11 +73,22 @@ function updateResult() {
     panelOpacity: $("panelOpacity").value / 100,
   });
   Object.assign(cardSettings, imagesBase64);
-  // keep the Info / Art switch next to the card in step with the Form picker
+  // keep the switches by the card in step with the settings
   const art = cardSettings.form === "art";
   $("formSwitch").checked = art;
   $("formSwitch").closest(".form-switch").classList.toggle("is-art", art);
+  document.querySelector(".card-controls").classList.toggle("is-art", art);
+  document.querySelectorAll(".slab-toggle").forEach((t) => {
+    t.checked = cardSettings.slab;
+    t.closest(".slab-switch").classList.toggle("is-on", cardSettings.slab);
+  });
   requestRender();
+}
+
+// Slab switches by the card (same setting as the Slab tick box in the editor)
+function setSlab(on) {
+  $("slab").checked = on;
+  updateResult();
 }
 
 // Info / Art switch next to the card
@@ -257,15 +268,15 @@ function clearBackground() {
 function downloadCard() {
   const name = $("name").value;
   const base = name ? `OriginsCard-${name.replace(/[^a-zA-Z0-9]/g, "_")}` : "OriginsCard";
-  const slab = $("slab").checked ? "-slab" : "";
+  const slab = $("slab").checked ? "-slab" : ""; // only the Art form goes in the slab
   const files = showBothForms()
-    ? [["cardImage", "-info"], ["cardImageArt", "-art"]]
-    : [["cardImage", `-${cardSettings.form === "art" ? "art" : "info"}`]];
+    ? [["cardImage", "-info"], ["cardImageArt", `-art${slab}`]]
+    : [["cardImage", cardSettings.form === "art" ? `-art${slab}` : "-info"]];
   files.forEach(([id, form]) =>
     $(id).toBlob((blob) => {
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `${base}${form}${slab}.png`;
+      link.download = `${base}${form}.png`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }, "image/png")
@@ -606,6 +617,7 @@ Object.assign(window, {
   clearArt,
   setFullArt,
   setForm,
+  setSlab,
   selectFrame,
   selectArt,
   selectKeywords,
