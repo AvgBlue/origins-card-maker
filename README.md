@@ -5,7 +5,7 @@ A fan-made custom card maker for **Origins TCG** (Koin Games), built on
 The editor, popups, `.cmscard`-style import/export and drag & drop come from his code; the card
 itself is drawn from layers extracted from the Origins TCG client.
 
-Open `CardMaker/index.html` through a local web server (for example `python3 -m http.server 8766` from this folder, then visit http://localhost:8766/CardMaker/).
+Open `CardMaker/index.html` through a local web server: run `python3 tools/serve.py` from this folder, then visit http://localhost:8790/CardMaker/. It works like `python3 -m http.server`, but tells the browser to always check for newer files, so a normal reload never runs an old copy of the renderer.
 
 ## Features
 - Name as text (game fonts) or an image, with zoom and height
