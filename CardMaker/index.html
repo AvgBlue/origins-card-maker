@@ -134,9 +134,9 @@
                     </select>
                 </div>
                 <div style="display: flex; justify-content: space-evenly; align-items: center;">
-                    <h2 style="margin: 0; width: 70px; margin-right: 8px;">Borderless:</h2>
+                    <h2 style="margin: 0; width: 88px; margin-right: 6px;">Borderless:</h2>
                     <input type="checkbox" id="fullArt" name="fullArt" title="Borderless (full art) frame: the art fills the card; on the Info form the text sits on a see-through panel" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="setFullArt(this.checked)">
-                    <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (borderless Info form)" class="default-slider" style="width: 88px;" oninput="updateResult()">
+                    <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (borderless Info form)" class="default-slider" style="width: 74px;" oninput="updateResult()">
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <button id="selectKeywordsButton" class="default-button" style="width: 174px; margin-right: 8px;" onclick="selectKeywords()">Select Keywords</button>
@@ -161,7 +161,7 @@
                 <button id="downloadButton" class="default-button" style="width: 212px;" onclick="downloadCard()">Download Card</button>
             </div>
         </div>
-        <div style="flex-direction: row; display: flex; flex-wrap: wrap;">
+        <div class="page-links" style="flex-direction: row; display: flex; flex-wrap: wrap;">
             <div class="credits-button" id="creditsButton" onmouseover="showCreditsPopup(0)" onmouseout="hideCreditsPopup(0)">Credits</div>
             <button class="default-button" style="width: fit-content; padding: 6px 10px; margin: 10px;" onclick="showTutorialPopup()">Tutorial</button>
             <a href="https://joshey40.github.io/CustomMarvelSnap/CardMaker/" target="_blank" rel="noopener noreferrer" class="default-button" style="width: fit-content; padding: 6px 10px; margin: 10px; text-decoration: none;">Original Marvel Snap Maker</a>
