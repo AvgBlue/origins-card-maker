@@ -492,9 +492,12 @@ async function importCardFile(file) {
 
     offsetX = typeof mainImg.offsetX === "number" ? mainImg.offsetX : 0;
     offsetY = typeof mainImg.offsetY === "number" ? mainImg.offsetY : 0;
+    // older files used a named colour (silver, gold...): load it as that colour's hex, so the card
+    // gets the same recoloured frame, outline and thin-border look as any custom colour
     const legacyColor = Object.hasOwn(FRAME_COLORS, frame.color);
-    cardSettings.frameColor = legacyColor || isHexColor(frame.color) ? frame.color : $("frameColor").defaultValue;
-    setVal("frameColor", legacyColor ? FRAME_COLORS[frame.color] : cardSettings.frameColor);
+    cardSettings.frameColor = legacyColor ? FRAME_COLORS[frame.color]
+      : isHexColor(frame.color) ? frame.color : $("frameColor").defaultValue;
+    setVal("frameColor", cardSettings.frameColor);
     cardSettings.frameFinish = Object.hasOwn(FRAME_FINISHES, frame.finish) ? frame.finish : "plain";
     // older files: "view: inspect", or a full-art card with no stats and no rules text, was the Art form
     const oldArt = frame.view === "inspect" || (frame.fullArt && stats.showCostPower === false && !((card.description || {}).raw || "").trim());
