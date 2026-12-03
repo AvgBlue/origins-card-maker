@@ -422,8 +422,22 @@ hr {
     cursor: pointer;
 }
 .slab-switch.is-on .form-switch-label { color: #fff; }
-.card-controls:not(.is-art) .slab-switch { display: none; }
-.art-controls { display: none; justify-content: center; margin-top: 8px; }
+.card-controls:not(.is-art) .slab-group { display: none; }
+/* the Slab switch with its Edit button (the slab's label) */
+.slab-group { display: flex; align-items: center; gap: 6px; }
+.slab-edit, .card-download {
+    margin: 0;
+    padding: 6px 12px;
+    font: 800 0.85em 'Montserrat', sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-radius: 10px;
+    border: none;
+    background-color: rgba(0, 0, 0, 0.5);
+    color: rgba(255, 255, 255, 0.85);
+}
+.slab-edit:hover, .card-download:hover { background-color: rgba(255, 255, 255, 0.15); color: #fff; }
+.art-controls, .info-controls { display: none; justify-content: center; align-items: center; gap: 10px; margin-top: 8px; min-height: 38px; }
 .card-pair { display: flex; flex-direction: row; align-items: flex-start; }
 .card-pair .result-div { width: 420px; min-width: 0; }
 .card-caption {
@@ -441,7 +455,7 @@ hr {
    (the same 1280px breakpoint is in script.js) */
 @media (min-width: 1280px) {
     .card-column .card-controls { display: none; }
-    .art-controls { display: flex; }
+    .art-controls, .info-controls { display: flex; }
     .card-caption { display: block; }
 }
 /* less room (small windows, phones): one card, the form picked with the switch */
@@ -526,4 +540,28 @@ hr {
     font: 800 0.75rem 'Montserrat', sans-serif;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+}
+
+/* Responsive card boxes: 90% of the biggest size the window allows. A box is never taller than
+   the window (the canvas is 1735 x 2240, so a card is 1.29x as tall as it is wide; 1680 x 2700 =
+   1.61x in the slab). Room is left for the title above and the box padding, plus the switches below
+   a single card (180px), or the caption and the Slab switch inside the side-by-side boxes (205px).
+   Side by side, the Info and Art boxes always have the same size, and a card sits in the middle of
+   its box, so turning the slab on keeps the two lined up. */
+.card-pair .result-div {
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+    max-width: min(630px, calc((100vh - 180px) / 1.29 * 0.9));
+}
+.card-pair.has-slab .result-div { max-width: min(630px, calc((100vh - 180px) / 1.61 * 0.9)); }
+.card-pair .result-div canvas { margin: auto 0; }
+@media (min-width: 1280px) {
+    .card-pair { align-items: stretch; }
+    /* 90% of half of what the editor (about 420px with margins) and the box padding leave, up to 720px */
+    .card-pair .result-div {
+        width: clamp(300px, calc((100vw - 520px) / 2 * 0.9), 720px);
+        max-width: calc((100vh - 205px) / 1.29 * 0.9);
+    }
+    .card-pair.has-slab .result-div { max-width: calc((100vh - 205px) / 1.61 * 0.9); }
 }

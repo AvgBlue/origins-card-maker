@@ -32,10 +32,14 @@
                 </label>
                 <button type="button" class="form-switch-label" data-form="art" onclick="setForm('art')">Art</button>
             </div>
-                <label class="slab-switch" title="Show the Art form in the game's graded collector slab (Edit in the editor sets its label)">
-                    <span class="form-switch-label">Slab</span>
-                    <span class="form-switch-track"><input type="checkbox" class="slab-toggle" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
-                </label>
+                <div class="slab-group">
+                    <label class="slab-switch" title="Show the Art form in the game's graded collector slab">
+                        <span class="form-switch-label">Slab</span>
+                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
+                    </label>
+                    <button type="button" class="default-button slab-edit" title="The slab's label: style, card name, tier, set, serial and grade" onclick="selectSlab()">Edit</button>
+                </div>
+                <button type="button" class="default-button card-pill card-download" title="Save the card shown as a PNG" onclick="downloadCard()">Download</button>
             </div>
             <div class="card-pair">
             <div class="result-div" id="resultDiv">
@@ -45,16 +49,23 @@
                 <div id="frameBreakDropZone" class="preview-drop-zone">Drop Frame Break Image Here</div>
                 <div id="mainImageDropZone" class="preview-drop-zone">Drop Main Image Here</div>
                 <div id="titleImageDropZone" class="preview-drop-zone">Drop Name Image Here</div>
+                <div class="info-controls">
+                <button type="button" class="default-button card-pill card-download" title="Save the Info card as a PNG" onclick="downloadCard('info')">Download</button>
+                </div>
             </div>
             <!-- the Art form, shown next to the Info form on computers -->
             <div class="result-div" id="resultDivArt">
                 <div class="card-caption">Art</div>
                 <canvas id="cardImageArt" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
                 <div class="art-controls">
-                <label class="slab-switch" title="Show the Art form in the game's graded collector slab (Edit in the editor sets its label)">
-                    <span class="form-switch-label">Slab</span>
-                    <span class="form-switch-track"><input type="checkbox" class="slab-toggle" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
-                </label>
+                <div class="slab-group">
+                    <label class="slab-switch" title="Show the Art form in the game's graded collector slab">
+                        <span class="form-switch-label">Slab</span>
+                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
+                    </label>
+                    <button type="button" class="default-button slab-edit" title="The slab's label: style, card name, tier, set, serial and grade" onclick="selectSlab()">Edit</button>
+                </div>
+                <button type="button" class="default-button card-pill card-download" title="Save the Art card as a PNG" onclick="downloadCard('art')">Download</button>
                 </div>
             </div>
             </div>
@@ -62,7 +73,7 @@
             <div class="editor-div">
                 <div style="display: flex; justify-content: space-evenly;">
                     <textarea id="name" name="name" placeholder="Name" class="default-input" style="width: 162px; height: 18px; margin-right: 8px; resize: none;" oninput="updateResult()">Dracula</textarea>
-                    <input type="color" id="nameColor" name="nameColor" class="default-input" title="Name colour (Art form; the Info form always uses the game's white title)" style="width: 30px; height: 30px; padding: 1px;" value="#ff7fb0" oninput="updateResult()">
+                    <input type="color" id="nameColor" name="nameColor" class="default-input" title="Name colour (Art form; the Info form always uses the game's white title)" style="width: 30px; height: 30px; padding: 1px;" value="#ffffff" oninput="updateResult()">
                 </div>
                 <!-- these title controls style the Art form only; the Info form always uses the game's own title -->
                 <div class="editor-note">Art form title</div>
@@ -97,10 +108,9 @@
                 </div>
                 <hr>
                 <div style="display: flex; justify-content: space-evenly;">
-                    <input type="number" id="cost" name="cost" placeholder="Mana" title="Mana" class="default-input" style="width: 44px; margin-right: 8px;" value="4" oninput="updateResult()">
-                    <input type="number" id="power" name="power" placeholder="Power" title="Power (leave Power and Health empty for a Spell)" class="default-input" style="width: 44px; margin-right: 8px;" value="3" oninput="updateResult()">
-                    <input type="number" id="health" name="health" placeholder="Health" title="Health" class="default-input" style="width: 44px; margin-right: 8px;" value="2" oninput="updateResult()">
-                    <input type="checkbox" id="showCostPower" name="showCostPower" title="Show mana and stats" class="default-input" style="width: 30px; height: 30px; padding: 1px;" onchange="updateResult()" checked>
+                    <input type="number" id="cost" name="cost" placeholder="Mana" title="Mana" class="default-input" style="width: 56px; margin-right: 8px;" value="4" oninput="updateResult()">
+                    <input type="number" id="power" name="power" placeholder="Power" title="Power (leave Power and Health empty for a Spell)" class="default-input" style="width: 56px; margin-right: 8px;" value="3" oninput="updateResult()">
+                    <input type="number" id="health" name="health" placeholder="Health" title="Health" class="default-input" style="width: 56px;" value="2" oninput="updateResult()">
                 </div>
                 <textarea id="description" name="description" placeholder="Description" class="default-input" style="width: 200px; height: 90px; resize: both; max-height: 150px; max-width: 350px; min-height: 70px; min-width: 200px;" oninput="updateResult()">When you discard, return me from your graveyard to hand.
 **On Reveal: Summon** Brides of Dracula [2{power} / 2{health}] on a random space here.</textarea>
@@ -163,18 +173,13 @@
                     <input type="color" id="backgroundColor" name="backgroundColor" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" value="#10072b" oninput="updateResult()">
                     <button class="default-button reset-button" title="Reset background" onclick="clearBackground()"></button>
                 </div>
-                <div style="display: flex; justify-content: space-evenly;">
-                    <h2 style="margin: 0; width: 96px; margin-right: 8px;">Slab:</h2>
-                    <!-- slab on/off lives on the Slab switch by the Art card; this hidden box holds the setting -->
-                    <input type="checkbox" id="slab" name="slab" hidden>
-                    <button class="default-button" style="width: 106px;" title="The slab's label: style, card name, tier, set, serial and grade" onclick="selectSlab()">Edit</button>
-                </div>
+                <!-- the slab is turned on and edited by the Slab switch and Edit button by the Art card; this hidden box holds the setting -->
+                <input type="checkbox" id="slab" name="slab" hidden>
                 <hr>
                 <div style="display:flex; justify-content: space-between; width:212px;">
                     <button class="default-button" style="flex:1; margin-right:8px;" onclick="importCard()">Import</button>
                     <button class="default-button" style="flex:1;" onclick="exportCard()">Export</button>
                 </div>
-                <button id="downloadButton" class="default-button" style="width: 212px;" onclick="downloadCard()">Download Card</button>
             </div>
         </div>
         <div class="page-links" style="flex-direction: row; display: flex; flex-wrap: wrap;">
@@ -239,7 +244,7 @@
             <h2>Name:</h2>
             <p>Type the card's name. On the <b>Info</b> form the game always prints the name the same way, so it is drawn in the game's own title style, size and place, and the title controls don't change it. Those controls, under <i>Art form title</i>, style the <b>Art</b> form: upload a name image (the logo), or pick a font with a fill and an outline colour; Zoom changes its size and Height moves it up or down. Picking game art also loads that card's own name logo.</p>
             <h2>Mana, Power, Health and Description:</h2>
-            <p>Set the card's mana cost, power and health. <b>Leave Power and Health empty to make a Spell</b>: the frame switches to the spell shape and the stat bar is hidden. The checkbox hides the mana gem and stats completely.</p>
+            <p>Set the card's mana cost, power and health. <b>Leave Power and Health empty to make a Spell</b>: the frame switches to the spell shape and the stat bar is hidden.</p>
             <p>Line breaks are kept. Use **bold** and *italic* (or the game's &lt;b&gt; and &lt;i&gt;). The text is set in the game's rules font (Montserrat, with the game's letter, word and line spacing).</p>
             <p>Icons: click one under the text box, or type its name in braces: {power}, {health}, {mana}, and the keyword icons {shield}, {deathtouch}, {trample}, {move}, {defender}, {firststrike}, {snipe}, {rebirth}, {doubleattack}, {stunned}. The game's own &lt;sprite name=power&gt; also works, so card text copied from the game can be pasted as it is. These are the game's inline text sprites, at the size and position the game draws them.</p>
             <h2>Good / Evil and Legendary:</h2>
@@ -249,10 +254,10 @@
             <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
             <h2>Frame and Keywords:</h2>
             <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures. Select Keywords adds keyword glyphs down the right edge.</p>
-            <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side and Download Card saves both; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text in the game's title style, and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
+            <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side, each with its own Download button below it; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card, next to the Download button for the card shown. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text in the game's title style, and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
             <p><b>Borderless</b> switches to the game's "low profile" frame, used by its full-art variants: the art fills the whole card. On the Info form the name and rules text sit on a see-through panel, and the slider next to it sets how see-through it is; the character can also break out of the frame (Upload Frame Break). On the Art form you get the look of the printed promos: a big logo and an edition badge. Picking one of the game's alternate arts (variant 010 and up) turns it on. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
-            <p>Tick Background to put a solid colour behind the card instead of transparency. Turn on the Slab switch under the Art card (or next to the Info / Art switch) to show the Art form in the game's graded slab (the Info form never goes in the slab), rendered from the slab model in the game files. Edit picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
+            <p>Tick Background to put a solid colour behind the card instead of transparency. Turn on the Slab switch under the Art card (or next to the Info / Art switch) to show the Art form in the game's graded slab (the Info form never goes in the slab), rendered from the slab model in the game files. The Edit button next to that switch picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
             <h2>Import and Export:</h2>
             <p>Export saves your card as a .origcard file with all its settings and images, so you can come back to it or share it. Import loads one back. You can also drop images onto the card, and a .origcard file onto the settings.</p>
             <h2>Credits:</h2>

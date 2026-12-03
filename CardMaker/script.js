@@ -20,7 +20,7 @@ var offsetY = 0;
 // Global state for card settings (passed straight to render())
 let cardSettings = {
   frameColor: "silver",   // FrameGradient colour scheme
-  frameFinish: "foil",    // plain / pattern / foil
+  frameFinish: "plain",   // plain / pattern / foil (default: plain silver, as on the game's base cards)
   glyphs: [],             // keyword glyphs
 };
 
@@ -48,7 +48,7 @@ function updateResult() {
     health,
     // Like the original: no Power (and no Health) turns the card into a Spell
     type: power === "" && health === "" ? "spell" : "unit",
-    showStats: $("showCostPower").checked,
+    showStats: true, // the Info form always shows the mana gem and stats; the Art form never does
     description: $("description").value,
     alignment: $("alignment").value,
     legendary: $("legendary").checked,
@@ -78,6 +78,8 @@ function updateResult() {
   $("formSwitch").checked = art;
   $("formSwitch").closest(".form-switch").classList.toggle("is-art", art);
   document.querySelector(".card-controls").classList.toggle("is-art", art);
+  // a slabbed card is taller: let the card boxes shrink so it still fits the window
+  document.querySelector(".card-pair").classList.toggle("has-slab", cardSettings.slab && (art || showBothForms()));
   document.querySelectorAll(".slab-toggle").forEach((t) => {
     t.checked = cardSettings.slab;
     t.closest(".slab-switch").classList.toggle("is-on", cardSettings.slab);
@@ -113,7 +115,7 @@ function requestRender() {
 // picked with the switch. Same breakpoint as in cardmaker.css.
 const wideScreen = window.matchMedia("(min-width: 1280px)");
 const showBothForms = () => wideScreen.matches;
-wideScreen.addEventListener("change", () => renderCard(true));
+wideScreen.addEventListener("change", () => updateResult()); // re-renders (the layout is part of the change check)
 
 // Copies a rendered card onto a preview canvas
 function paint(id, canvas) {
@@ -265,22 +267,22 @@ function clearBackground() {
 
 
 // Downloads the card as PNG: both forms on computers, the shown form on phones
-function downloadCard() {
+// Downloads one card as PNG: the Download button under each card on wide screens passes its
+// form; the one under a single card (no form given) saves the form that is shown
+function downloadCard(form) {
   const name = $("name").value;
   const base = name ? `OriginsCard-${name.replace(/[^a-zA-Z0-9]/g, "_")}` : "OriginsCard";
-  const slab = $("slab").checked ? "-slab" : ""; // only the Art form goes in the slab
-  const files = showBothForms()
-    ? [["cardImage", "-info"], ["cardImageArt", `-art${slab}`]]
-    : [["cardImage", cardSettings.form === "art" ? `-art${slab}` : "-info"]];
-  files.forEach(([id, form]) =>
-    $(id).toBlob((blob) => {
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `${base}${form}.png`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    }, "image/png")
-  );
+  const both = showBothForms();
+  const shown = both ? (form === "art" ? "art" : "info") : cardSettings.form === "art" ? "art" : "info";
+  const id = both && shown === "art" ? "cardImageArt" : "cardImage";
+  const suffix = shown === "art" ? `-art${$("slab").checked ? "-slab" : ""}` : "-info"; // only the Art form goes in the slab
+  $(id).toBlob((blob) => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${base}${suffix}.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }, "image/png");
 }
 
 // --- Export / Import helpers ---
@@ -326,7 +328,7 @@ async function exportCard() {
           cost: (() => { const v = val("cost", ""); return v === "" ? null : safeNum(v, null); })(),
           power: (() => { const v = val("power", ""); return v === "" ? null : safeNum(v, null); })(),
           health: (() => { const v = val("health", ""); return v === "" ? null : safeNum(v, null); })(),
-          showCostPower: chk("showCostPower"),
+          showCostPower: true,
         },
         description: { raw: val("description", "") },
         alignment: val("alignment", "none"),
@@ -428,7 +430,6 @@ async function importCardFile(file) {
     setVal("cost", stats.cost ?? "");
     setVal("power", stats.power ?? "");
     setVal("health", stats.health ?? "");
-    setChk("showCostPower", stats.showCostPower !== false);
     setVal("description", (card.description || {}).raw || "");
     setVal("alignment", card.alignment || "none");
     setChk("legendary", card.legendary);
@@ -748,7 +749,6 @@ $("artSelectDiv").addEventListener("click", (e) => {
     $("power").value = 2;
     $("health").value = 2;
   }
-  if (c.legendary) cardSettings.frameFinish = "foil";
   // The game's alternate arts from V00010 up (V0001x, V0005x, V0020x) are its full-art versions
   if (Number(c.variant.slice(1)) >= 10) setFullArt(true);
   $("imageZoom").value = 0;
