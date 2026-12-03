@@ -5,6 +5,8 @@ Usage (from this project folder):
     python3 -m venv .venv && .venv/bin/pip install UnityPy
     .venv/bin/python tools/extract_assets.py [path/to/Origins TCG] [--no-art]
     .venv/bin/python tools/extract_assets.py --nameplates   (only add missing nameplates + rarity icons)
+    .venv/bin/python tools/extract_assets.py --art-masks    (only the art layout masks)
+    .venv/bin/python tools/extract_assets.py --card-layouts (only add each card's art layout to cards.json)
 
 Writes into res/game/:
     frames/   card shape + border masks (from the game's frame mask textures)
@@ -99,7 +101,10 @@ def extract_art_masks():
       Info form (hand):   art = R minus B, the panel (chamfered top corners) drawn over the rest
     Legendary cards (MC / SC) have their own, slightly larger masks (FrameMask_*_Legendary).
     Full-art (borderless) cards use FrameMask_*_LowProfile, whose R ends at the bottom plate.
-    The _Alt / _NoInset / _Ghost / _NoFrame / _LowProfile masks belong to other card variants."""
+    The other art layouts (see LAYOUTS) get <type>_<layout>, e.g. unit_noinset, spell_ghost.
+    Every mask is saved as five views:
+      inspect = R, info = R - B, break = G, panel = B (the info panel shape, drawn over the art on
+      full-art layouts), infobreak = G - B (frame break on the Info form, never over the panel)"""
     out = mkdir("frames")
     wanted = {
         "FrameMask_Minion": "unit", "FrameMask_Spell": "spell",
@@ -107,6 +112,11 @@ def extract_art_masks():
         # borderless (full art) cards: R stops at the bottom plate, which stays dark
         "FrameMask_Minion_LowProfile": "unit_full", "FrameMask_Spell_LowProfile": "spell_full",
     }
+    # the other art layouts (see LAYOUTS); the game has no FrameMask_Spell_Alt
+    for suffix in ("NoInset", "Ghost", "NoFrame", "Alt"):
+        for game, kind in (("Minion", "unit"), ("Spell", "spell")):
+            if (game, suffix) != ("Spell", "Alt"):
+                wanted[f"FrameMask_{game}_{suffix}"] = f"{kind}_{suffix.lower()}"
     for pre in ("generated_pack", "cardskinparts"):
         if not wanted:
             break
@@ -116,11 +126,59 @@ def extract_art_masks():
                 r, g, b = d.image.convert("RGB").split()
                 a = Image.new("L", r.size, 255)
                 # break = G: where the character layers may show past the window (frame break)
-                for view, ch in (("inspect", r), ("info", ImageChops.subtract(r, b)), ("break", g)):
+                views = (("inspect", r), ("info", ImageChops.subtract(r, b)), ("break", g),
+                         ("panel", b), ("infobreak", ImageChops.subtract(g, b)))
+                for view, ch in views:
                     Image.merge("RGBA", (a, a, a, ch)).save(out / f"{kind}_{view}_artmask.png")
             if not wanted:
                 break
     print("art masks missing:", list(wanted) or "none")
+
+
+# ---------- art layout per card ----------
+# The art material of every card variant points at one FrameMask texture, which sets how far the art
+# reaches under the border and where the info panel is. FrameMask_<Minion|Spell><suffix> -> layout:
+LAYOUTS = {"": "standard", "_Legendary": "standard", "_NoInset": "noinset", "_LowProfile": "lowprofile",
+           "_Ghost": "ghost", "_NoFrame": "noframe", "_Alt": "alt"}
+MATERIAL_RE = re.compile(r"^C(?P<id>\d{5})_[MS][A-Z]_(?P<var>V\d{5})_v1_Layer0$")
+
+
+def extract_card_layouts():
+    """Add "layout" (one of LAYOUTS) and "frameBroken" (the character pops out of the frame) to each
+    card in cards.json, read from the card's art material (_FrameArray / _cardFrame, _FrameBroken)."""
+    cards = json.loads((OUT / "cards.json").read_text())
+    by_key = {c["id"]: c for c in cards}
+    env = UnityPy.load(*[str(b) for b in bundle("cardskinparts") + bundle("generated_pack")])
+
+    def tex_name(ptr):
+        try:
+            return ptr.read().m_Name if ptr.m_PathID else None
+        except Exception:
+            return None
+
+    found = set()
+    for o in env.objects:
+        if o.type.name != "Material":
+            continue
+        try:
+            m = MATERIAL_RE.match(o.peek_name() or "")
+        except Exception:
+            continue
+        key = m and f"C{m['id']}_{m['var']}"
+        if not m or key not in by_key or key in found:
+            continue
+        mat = o.read()
+        tex = {k: tex_name(v.m_Texture) for k, v in mat.m_SavedProperties.m_TexEnvs}
+        floats = dict(mat.m_SavedProperties.m_Floats)
+        mask = tex.get("_FrameArray") or tex.get("_cardFrame") or ""
+        suffix = re.sub(r"^FrameMask_(Minion|Spell)", "", mask) if mask.startswith("FrameMask_") else None
+        if suffix not in LAYOUTS:
+            continue  # metal / unresolved shaders: leave the card as it was
+        by_key[key]["layout"] = LAYOUTS[suffix]
+        by_key[key]["frameBroken"] = bool(floats.get("_FrameBroken", floats.get("_IsFrameBroken", 0)))
+        found.add(key)
+    (OUT / "cards.json").write_text(json.dumps(cards, indent=1))
+    print(len(found), "of", len(cards), "cards got an art layout")
 
 
 # ---------- core card parts (mana gem, stat icons, separator, alignment tags) ----------
@@ -419,6 +477,9 @@ if __name__ == "__main__":
     if "--art-masks" in sys.argv:  # only the art window masks
         extract_art_masks()
         sys.exit()
+    if "--card-layouts" in sys.argv:  # only each card's art layout
+        extract_card_layouts()
+        sys.exit()
     extract_frames()
     extract_core()
     extract_icons_fonts()
@@ -426,3 +487,4 @@ if __name__ == "__main__":
     extract_text_sprites()
     if not SKIP_ART:
         extract_cards()
+        extract_card_layouts()

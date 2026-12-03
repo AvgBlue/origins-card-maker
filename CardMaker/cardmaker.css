@@ -176,7 +176,16 @@ a.default-button:hover, a.default-button:focus {
     background-color: #10072b;
     color: rgb(255, 255, 255);
 }
+/* Every popup (Select Finish, Pick Game Art, Card Details, Info) is the same box: it grows with the
+   window up to 1000 x 760 px and leaves a margin on small screens; the body scrolls inside it. */
+:root {
+    --popup-w: min(1000px, 94vw);
+    --popup-h: min(760px, 90vh);
+}
 .default-popup {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
     position: fixed;
     top: 50%;
     left: 50%;
@@ -184,13 +193,13 @@ a.default-button:hover, a.default-button:focus {
     background-color: rgba(0, 0, 0, 0.95);
     border-radius: 10px;
     border: 4px solid #10072b;
-    padding: 20px;
+    padding: clamp(10px, 2vw, 20px);
     z-index: 1000;
     visibility: hidden;
     opacity: 0;
     transition: opacity 0.1s ease-in-out;
-    width: 90vw;
-    height: 90vh;
+    width: var(--popup-w);
+    height: var(--popup-h);
 }
 .default-popup h1 {
     font-family: 'Alphakind', 'Montserrat', sans-serif;
@@ -325,25 +334,38 @@ hr {
     justify-content: space-between;
     align-items: center;
     flex-direction: row;
+    flex-wrap: wrap; /* on phones the art search drops under the title instead of overflowing */
+    gap: 6px;
 }
+.popup-head h1 { min-width: 0; }
+.popup-head input[type="search"] { min-width: 120px; }
 .popup-body {
     padding: 10px;
     overflow-y: auto;
-    height: calc(90vh - 28px - 2rem);
+    flex: 1 1 auto;
+    min-height: 0;
 }
-.small-popup { width: min(420px, 90vw); height: auto; }
-.small-popup .popup-body { height: auto; }
-.slab-form { display: flex; flex-direction: column; gap: 4px; }
+/* the form stays a readable width, centred in the popup */
+/* Card Details: the two groups side by side when the popup is wide, stacked on phones; labels,
+   inputs and text scale with the popup so the form fills it */
+.slab-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: clamp(8px, 3vw, 40px);
+    align-content: start;
+    font-size: clamp(1rem, 1.7vw, 1.3rem);
+}
+.details-group { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: clamp(6px, 1.4vh, 14px); min-width: 0; }
 .slab-form label:not(.check-label) {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(90px, 35%) 1fr;
     align-items: center;
     gap: 10px;
     color: #fff;
-    font: 600 0.95em 'Montserrat', sans-serif;
+    font: 600 1em 'Montserrat', sans-serif;
 }
-.slab-form .default-input { width: 220px; }
-.slab-form input[type="color"] { width: 30px; height: 30px; padding: 1px; }
+.slab-form .default-input { width: 100%; box-sizing: border-box; font-size: 1em; padding: 0.4em 0.5em; min-width: 0; }
+.slab-form input[type="color"] { width: 2.4em; height: 2.4em; padding: 2px; justify-self: start; }
 .frame-controls {
     display: flex;
     justify-content: center;
@@ -353,7 +375,7 @@ hr {
 .frame-controls input { width: 30px; height: 30px; padding: 1px; }
 #localServerNotice { color: white; text-align: center; }
 #localServerNotice a { color: #8ed7ff; }
-.finish-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.finish-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vw, 24px); }
 .finish-option {
     display: flex;
     flex-direction: column;
@@ -369,7 +391,10 @@ hr {
 }
 .finish-option:hover { border-color: #4fc3ff; }
 .finish-option[aria-pressed="true"] { border-color: #fff; background: rgba(255, 255, 255, 0.1); }
-.finish-option canvas { width: 100%; height: auto; }
+/* the three previews fit the popup's height as well as its width */
+.finish-options { align-content: center; }
+.finish-option canvas { width: 100%; height: auto; max-height: calc(var(--popup-h) - 170px); object-fit: contain; }
+.finish-option { font-size: clamp(0.95rem, 1.6vw, 1.3rem); }
 .art-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -408,7 +433,7 @@ hr {
 .text-icon:hover { border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.14); }
 .text-icon img { width: 100%; height: 100%; object-fit: contain; }
 .default-slider:disabled { opacity: 0.35; cursor: not-allowed; }
-.slab-form h2 { text-align: left; font-size: 1.1rem; margin: 8px 0 2px; }
+.slab-form h2 { text-align: left; font-size: 1.35em; margin: 4px 0; }
 
 
 /* the card with its Info / Art switch below it (same on every screen size) */
@@ -427,6 +452,9 @@ hr {
 }
 .slab-switch.is-on .form-switch-label { color: #fff; }
 .card-controls:not(.is-art) .slab-group { display: none; }
+/* the Info form's Frame break switch: by the Info card, or below the single card while it shows Info */
+.break-group { display: flex; align-items: center; }
+.card-controls.is-art .break-group { display: none; }
 /* the Slab switch with its Edit button (the slab's label) */
 .slab-group { display: flex; align-items: center; gap: 6px; }
 .slab-edit, .card-download {

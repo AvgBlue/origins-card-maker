@@ -1,7 +1,7 @@
 // Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io
 // The editor, popups, import/export and drag & drop follow his code; the card itself is drawn by
 // ../scripts/render.js from layers extracted from the Origins TCG client.
-import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES } from "../scripts/render.js";
+import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, LAYOUT_NAMES } from "../scripts/render.js";
 
 
 // Stores the image sources for the card: data URLs from uploads, or game asset URLs from the art picker
@@ -64,15 +64,19 @@ function updateResult() {
     grade: $("grade").value,
     footer: $("footer").value,
     edition: $("edition").value,
+    showEdition: $("showEdition").checked,
     slabLabel: $("slabLabel").value,
     infoPanel: true,
-    fullArt: $("fullArt").checked,
+    border: $("border").value,
+    layout: $("layout").value,
+    frameBreak: $("frameBreak").checked,
     form: $("cardForm").value,
     rarity: $("rarity").value,
     panelOpacity: $("panelOpacity").value / 100,
+    panelColor: $("panelColor").value,
   });
   Object.assign(cardSettings, imagesBase64);
-  const defaultArtColor = cardSettings.fullArt ? "#ffffff" : "#16141a";
+  const defaultArtColor = cardSettings.border === "thin" ? "#ffffff" : "#16141a";
   $("artFooterColor").value = cardSettings.artFooterColor ?? defaultArtColor;
   // keep the switches by the card in step with the settings
   const art = cardSettings.form === "art";
@@ -85,7 +89,23 @@ function updateResult() {
     t.checked = cardSettings.slab;
     t.closest(".slab-switch").classList.toggle("is-on", cardSettings.slab);
   });
+  document.querySelectorAll(".break-toggle").forEach((t) => {
+    t.checked = cardSettings.frameBreak;
+    t.closest(".slab-switch").classList.toggle("is-on", cardSettings.frameBreak);
+  });
   requestRender();
+}
+
+// Text box colour back to the game's dark purple
+function resetPanelColor() {
+  $("panelColor").value = $("panelColor").defaultValue;
+  updateResult();
+}
+
+// Frame break switches by the Info card (the setting lives in the hidden #frameBreak box)
+function setFrameBreak(on) {
+  $("frameBreak").checked = on;
+  updateResult();
 }
 
 // Slab switches by the card (same setting as the Slab tick box in the editor)
@@ -198,15 +218,40 @@ function clearArt() {
 }
 
 
-// Full Art drives the panel slider. Turning it on resets the slider to 0 (no panel, the art shows
-// fully); raise it for a see-through panel behind the text. Off = 0 and greyed out.
+// The game's card styles: each pairs a border with an art layout (paired by matching the frame tiers
+// to the art variants: T10/V010 NoInset, T53/V053 Ghost, T54/V054 NoFrame on the "Master" frame, T200/
+// V200 NoFrame on the thin frame...). The Style select picks one; border + layout are kept in two hidden
+// fields for the renderer and saved files.
+const STYLES = {
+  standard: ["normal", "standard"], lowprofile: ["thin", "lowprofile"],
+  ghost: ["thin", "ghost"], noframe: ["normal", "noframe"], noframethin: ["thin", "noframe"], alt: ["normal", "alt"],
+};
+// the style for a border + layout pair; a pair the game doesn't use snaps to its layout's style, and a
+// layout with no style (NoInset, removed from the picker) falls back to Standard
+function styleFor(border, layout) {
+  const exact = Object.keys(STYLES).find((k) => STYLES[k][0] === border && STYLES[k][1] === layout);
+  return exact || Object.keys(STYLES).find((k) => STYLES[k][1] === layout) || "standard";
+}
+function setStyle(style, panelOpacity = 0) {
+  const [border, layout] = STYLES[style] || STYLES.standard;
+  setLayout(border, layout, panelOpacity);
+}
+
+// The layout drives the panel slider. Moving off Standard resets it to 0 (no panel, the art shows
+// fully); raise it for a see-through panel behind the text. Standard = 0 and greyed out.
+// Takes a border + layout pair (picking art, restoring a card) and snaps it to one of the STYLES.
 // `panelOpacity` is only passed when restoring a saved card.
-function setFullArt(on, panelOpacity = 0) {
+function setLayout(border = $("border").value, layout = $("layout").value, panelOpacity = 0) {
+  const style = styleFor(border, layout);
+  [border, layout] = STYLES[style];
+  $("style").value = style;
   const slider = $("panelOpacity");
+  const on = layout !== "standard";
   // only reset when the state changes, so picking art on an already full-art card keeps the slider
   if (!on) slider.value = 0;
   else if (slider.disabled) slider.value = panelOpacity;
-  $("fullArt").checked = on;
+  $("border").value = border;
+  $("layout").value = layout;
   slider.disabled = !on;
   updateResult();
 }
@@ -222,6 +267,10 @@ function closePopup(id) {
   const popup = $(id);
   popup.style.opacity = "0";
   popup.style.visibility = "hidden";
+  if (popup.classList.contains("docked")) {
+    popup.classList.remove("docked");
+    ["position", "left", "top", "width", "height", "transform"].forEach((k) => popup.style.removeProperty(k));
+  }
 }
 document.addEventListener("keyup", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".default-popup").forEach((p) => closePopup(p.id));
@@ -233,9 +282,29 @@ async function selectArt() {
   openPopup("artSelectPopup");
   setTimeout(() => $("artSearch").focus(), 50);
 }
+// Card Details edits the Art form, so on computers (both forms on screen) the popup sits over the
+// Info card and leaves the Art card visible. With one card (phones, small windows) it opens centred
+// like every other popup.
 function selectSlab() {
   openPopup("slabPopup");
+  dockSlabPopup();
 }
+function dockSlabPopup() {
+  const popup = $("slabPopup");
+  if (popup.style.visibility !== "visible") return;
+  if (!showBothForms()) {
+    popup.classList.remove("docked");
+    ["position", "left", "top", "width", "height", "transform"].forEach((k) => popup.style.removeProperty(k));
+    return;
+  }
+  popup.classList.add("docked");
+  const r = $("resultDiv").getBoundingClientRect();
+  Object.assign(popup.style, {
+    position: "absolute", transform: "none",
+    left: `${r.left + scrollX}px`, top: `${r.top + scrollY}px`, width: `${r.width}px`, height: `${r.height}px`,
+  });
+}
+window.addEventListener("resize", dockSlabPopup);
 function showTutorialPopup() {
   openPopup("tutorialPopup");
 }
@@ -319,7 +388,7 @@ async function exportCard() {
         description: { raw: val("description", "") },
         alignment: val("alignment", "none"),
         legendary: chk("legendary"),
-        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish, fullArt: chk("fullArt"), form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
+        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), panelColor: val("panelColor", "#250f39"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
         images: {
           main: {
             file: imageRef(imagesBase64.mainImage, "main.png"),
@@ -334,7 +403,7 @@ async function exportCard() {
         slab: {
           show: chk("slab"),
           saga: val("saga"), label: val("slabLabel"), illustrator: val("illustrator"), setLine: val("setLine"),
-          serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"),
+          serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"), showEdition: chk("showEdition"),
           artFooterColor: cardSettings.artFooterColor,
         },
       },
@@ -424,21 +493,32 @@ async function importCardFile(file) {
     setVal("backgroundColor", background.color || "#10072b");
     setChk("slab", slab.show);
     ["saga", "illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
+    $("showEdition").checked = slab.showEdition !== false; // older files: on
     setVal("slabLabel", slab.label || (slab.dark ? "black" : "holo")); // older files had a "dark" tick box
     cardSettings.artFooterColor = [slab.artFooterColor, slab.rarityColor].find(isHexColor);
 
     offsetX = typeof mainImg.offsetX === "number" ? mainImg.offsetX : 0;
     offsetY = typeof mainImg.offsetY === "number" ? mainImg.offsetY : 0;
+    // older files used a named colour (silver, gold...): load it as that colour's hex, so the card
+    // gets the same recoloured frame, outline and thin-border look as any custom colour
     const legacyColor = Object.hasOwn(FRAME_COLORS, frame.color);
-    cardSettings.frameColor = legacyColor || isHexColor(frame.color) ? frame.color : $("frameColor").defaultValue;
-    setVal("frameColor", legacyColor ? FRAME_COLORS[frame.color] : cardSettings.frameColor);
+    cardSettings.frameColor = legacyColor ? FRAME_COLORS[frame.color]
+      : isHexColor(frame.color) ? frame.color : $("frameColor").defaultValue;
+    setVal("frameColor", cardSettings.frameColor);
     cardSettings.frameFinish = Object.hasOwn(FRAME_FINISHES, frame.finish) ? frame.finish : "plain";
     // older files: "view: inspect", or a full-art card with no stats and no rules text, was the Art form
     const oldArt = frame.view === "inspect" || (frame.fullArt && stats.showCostPower === false && !((card.description || {}).raw || "").trim());
     setVal("cardForm", frame.form === "art" || (!frame.form && oldArt) ? "art" : "info");
     setVal("rarity", frame.rarity || "auto");
     $("panelOpacity").disabled = true; // so the saved slider value is applied below
-    setFullArt(!!frame.fullArt, Number(frame.panelOpacity) || 0);
+    $("frameBreak").checked = !!frame.frameBreak;
+    setVal("panelColor", isHexColor(frame.panelColor) ? frame.panelColor : $("panelColor").defaultValue); // older files: the game's purple
+    // older files only had "fullArt": thin border + LowProfile layout
+    setLayout(
+      frame.border === "thin" || (!frame.border && frame.fullArt) ? "thin" : "normal",
+      LAYOUT_NAMES[frame.layout] ? frame.layout : frame.fullArt ? "lowprofile" : "standard",
+      Number(frame.panelOpacity) || 0,
+    );
 
     // Load an image: "game:" path, or a file inside the zip
     const loadImageFile = async (path) => {
@@ -601,9 +681,12 @@ Object.assign(window, {
   clearFrameBreakImage,
   clearTitleImage,
   clearArt,
-  setFullArt,
+  setLayout,
+  setStyle,
   setForm,
   setSlab,
+  setFrameBreak,
+  resetPanelColor,
   selectArt,
   selectSlab,
   closePopup,
@@ -622,7 +705,9 @@ $("artFooterColor").addEventListener("input", (event) => {
   cardSettings.artFooterColor = event.target.value;
   updateResult();
 });
-$("frameColor").addEventListener("input", (event) => {
+// "change", not "input": the frame is recoloured pixel by pixel, so it is applied once the colour
+// is picked (the picker closes) instead of on every step while dragging
+$("frameColor").addEventListener("change", (event) => {
   cardSettings.frameColor = event.target.value;
   updateResult();
 });
@@ -638,8 +723,9 @@ $("selectFinishButton").addEventListener("click", () => {
     button.setAttribute("aria-pressed", String(cardSettings.frameFinish === finish));
 
     const preview = document.createElement("canvas");
-    preview.width = 150;
-    preview.height = 200;
+    // drawn at a high resolution so the bigger previews stay sharp
+    preview.width = 450;
+    preview.height = 600;
     preview.setAttribute("aria-hidden", "true");
     button.append(preview, label);
     button.addEventListener("click", () => {
@@ -701,8 +787,12 @@ $("artSelectDiv").addEventListener("click", (e) => {
     $("power").value = 2;
     $("health").value = 2;
   }
-  // The game's alternate arts from V00010 up (V0001x, V0005x, V0020x) are its full-art versions
-  if (Number(c.variant.slice(1)) >= 10) setFullArt(true);
+  // Each of the game's art variants uses one art layout (read from its material by tools/extract_assets.py);
+  // its style follows from that (NoFrame: the Master frame, the most common pairing). Without layout
+  // data, variants from V00010 up are LowProfile, as before.
+  const layout = LAYOUT_NAMES[c.layout] ? c.layout : Number(c.variant.slice(1)) >= 10 ? "lowprofile" : "standard";
+  setStyle(styleFor(null, layout));
+  $("frameBreak").checked = !!c.frameBroken;
   $("imageZoom").value = 0;
   offsetX = offsetY = 0;
   closePopup("artSelectPopup");
