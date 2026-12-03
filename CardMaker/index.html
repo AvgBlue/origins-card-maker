@@ -62,10 +62,12 @@
             <div class="editor-div">
                 <div style="display: flex; justify-content: space-evenly;">
                     <textarea id="name" name="name" placeholder="Name" class="default-input" style="width: 162px; height: 18px; margin-right: 8px; resize: none;" oninput="updateResult()">Dracula</textarea>
-                    <input type="color" id="nameColor" name="nameColor" class="default-input" style="width: 30px; height: 30px; padding: 1px;" value="#ff7fb0" oninput="updateResult()">
+                    <input type="color" id="nameColor" name="nameColor" class="default-input" title="Name colour (Art form; the Info form always uses the game's white title)" style="width: 30px; height: 30px; padding: 1px;" value="#ff7fb0" oninput="updateResult()">
                 </div>
+                <!-- these title controls style the Art form only; the Info form always uses the game's own title -->
+                <div class="editor-note">Art form title</div>
                 <div style="display: flex; justify-content: space-evenly;">
-                    <select id="fontSelect" name="fontSelect" class="default-input" style="width: 173.2px; margin-right: 8px;" onchange="updateResult()">
+                    <select id="fontSelect" title="Name font (Art form, when there is no name image)" name="fontSelect" class="default-input" style="width: 173.2px; margin-right: 8px;" onchange="updateResult()">
                         <option value="game" selected>Game title</option>
                         <option value="Alphakind">Alphakind</option>
                         <option value="HyperwaveTwo">Hyperwave</option>
@@ -78,10 +80,10 @@
                         <option value="Cinzel Decorative">Cinzel Decorative</option>
                         <option value="Luckiest Guy">Luckiest Guy</option>
                     </select>
-                    <input type="color" id="nameOutlineColor" name="nameOutlineColor" class="default-input" style="width: 30px; height: 30px; padding: 1px;" value="#3a0a24" oninput="updateResult()">
+                    <input type="color" id="nameOutlineColor" name="nameOutlineColor" title="Name outline colour (Art form)" class="default-input" style="width: 30px; height: 30px; padding: 1px;" value="#3a0a24" oninput="updateResult()">
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
-                    <label for="titleImage" class="default-button" style="width: 162px; margin-right: 8px;">Upload Name Image</label>
+                    <label for="titleImage" class="default-button" title="Name logo for the Art form" style="width: 162px; margin-right: 8px;">Upload Name Image</label>
                     <input type="file" id="titleImage" name="titleImage" accept="image/*" style="display: none;" onchange="titleImageChange(event)">
                     <button class="default-button reset-button" title="Remove name image" onclick="clearTitleImage()"></button>
                 </div>
@@ -235,7 +237,7 @@
         </div>
         <div class="popup-body">
             <h2>Name:</h2>
-            <p>Type a name or upload an image for it. A typed name can use any of the fonts, with a fill and an outline colour. Zoom changes its size and Height moves it up or down. Picking game art also loads that card's own name artwork.</p>
+            <p>Type the card's name. On the <b>Info</b> form the game always prints the name the same way, so it is drawn in the game's own title style, size and place, and the title controls don't change it. Those controls, under <i>Art form title</i>, style the <b>Art</b> form: upload a name image (the logo), or pick a font with a fill and an outline colour; Zoom changes its size and Height moves it up or down. Picking game art also loads that card's own name logo.</p>
             <h2>Mana, Power, Health and Description:</h2>
             <p>Set the card's mana cost, power and health. <b>Leave Power and Health empty to make a Spell</b>: the frame switches to the spell shape and the stat bar is hidden. The checkbox hides the mana gem and stats completely.</p>
             <p>Line breaks are kept. Use **bold** and *italic* (or the game's &lt;b&gt; and &lt;i&gt;). The text is set in the game's rules font (Montserrat, with the game's letter, word and line spacing).</p>
@@ -247,7 +249,7 @@
             <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
             <h2>Frame and Keywords:</h2>
             <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures. Select Keywords adds keyword glyphs down the right edge.</p>
-            <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side and Download Card saves both; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text (pick <i>Game title</i> as the font for the game's own style), and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
+            <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side and Download Card saves both; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text in the game's title style, and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
             <p><b>Borderless</b> switches to the game's "low profile" frame, used by its full-art variants: the art fills the whole card. On the Info form the name and rules text sit on a see-through panel, and the slider next to it sets how see-through it is; the character can also break out of the frame (Upload Frame Break). On the Art form you get the look of the printed promos: a big logo and an edition badge. Picking one of the game's alternate arts (variant 010 and up) turns it on. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency. Turn on the Slab switch under the Art card (or next to the Info / Art switch) to show the Art form in the game's graded slab (the Info form never goes in the slab), rendered from the slab model in the game files. Edit picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>

@@ -466,47 +466,38 @@ export async function renderCard(s) {
     g.drawImage(img, cx - (img.width * sc) / 2, cy - (img.height * sc) / 2, img.width * sc, img.height * sc);
   });
 
-  // 7. name: the game's nameplate art, or text. The hand view never shows the nameplate.
-  const nameY = (artView ? L.artView.nameY : inspect ? L.inspect.nameY : hand ? L.hand.nameY : L.name.y) + s.nameOffsetY / PX;
-  const plateW = artView ? L.artView.plateW : inspect ? L.inspect.plateW : L.name.plateW;
-  const nameScale = plateW / L.name.plateW;
-  if (nameImg && !hand) {
-    const w = U(plateW) * s.nameZoom;
-    const h = (nameImg.height / nameImg.width) * w;
-    g.drawImage(nameImg, X(0) - w / 2, Y(nameY) - h / 2, w, h);
-  } else if (s.name && s.nameFont === GAME_NAME_FONT) {
-    // the game's title style: Montserrat Black, white, soft drop shadow, no outline
-    let size = U(L.hand.nameFont) * s.nameZoom * (hand ? 1 : nameScale);
-    g.font = `900 ${size}px Montserrat, sans-serif`;
-    const mw = g.measureText(s.name).width;
-    const maxW = U(artView || inspect ? plateW : L.name.w);
-    if (mw > maxW) size *= maxW / mw;
-    g.font = `900 ${size}px Montserrat, sans-serif`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.shadowColor = "rgba(8,2,16,0.75)";
-    g.shadowBlur = size * 0.12;
-    g.shadowOffsetY = size * 0.05;
-    g.fillStyle = "#fff";
-    g.fillText(s.name, X(0), Y(nameY));
-    g.shadowColor = "transparent";
-    g.shadowBlur = g.shadowOffsetY = 0;
-  } else if (s.name) {
-    let size = U(0.2) * s.nameZoom * nameScale;
-    g.font = `${size}px "${s.nameFont}"`;
-    const mw = g.measureText(s.name).width;
-    const maxW = U(artView || inspect ? plateW : L.name.w);
-    if (mw > maxW) size *= maxW / mw;
-    g.font = `${size}px "${s.nameFont}"`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.shadowColor = "rgba(0,0,0,0.6)";
-    g.shadowBlur = 16;
-    g.shadowOffsetY = 6;
-    outlined(g, s.name, X(0), Y(nameY), s.nameColor, s.nameOutlineColor, size * 0.18);
-    g.shadowColor = "transparent";
-    g.shadowBlur = g.shadowOffsetY = 0;
-    outlined(g, s.name, X(0), Y(nameY), s.nameColor, null, 0);
+  // 7. name. Info form (with or without border): the game prints every name the same way, in
+  //    the same place and size (Montserrat Black, white, soft shadow), so the title controls
+  //    (font, colours, name image, zoom, height) don't apply to it; long names shrink to fit.
+  //    Art form: the nameplate logo, or the name as styled text, with those controls.
+  if (!artForm) {
+    if (s.name) drawGameTitle(g, s.name, U(L.hand.nameFont), L.hand.nameY, U(L.name.w));
+  } else {
+    const nameY = (artView ? L.artView.nameY : L.inspect.nameY) + s.nameOffsetY / PX;
+    const plateW = artView ? L.artView.plateW : L.inspect.plateW;
+    const nameScale = plateW / L.name.plateW;
+    if (nameImg) {
+      const w = U(plateW) * s.nameZoom;
+      const h = (nameImg.height / nameImg.width) * w;
+      g.drawImage(nameImg, X(0) - w / 2, Y(nameY) - h / 2, w, h);
+    } else if (s.name && s.nameFont === GAME_NAME_FONT) {
+      drawGameTitle(g, s.name, U(L.hand.nameFont) * s.nameZoom * nameScale, nameY, U(plateW));
+    } else if (s.name) {
+      let size = U(0.2) * s.nameZoom * nameScale;
+      g.font = `${size}px "${s.nameFont}"`;
+      const mw = g.measureText(s.name).width;
+      if (mw > U(plateW)) size *= U(plateW) / mw;
+      g.font = `${size}px "${s.nameFont}"`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.shadowColor = "rgba(0,0,0,0.6)";
+      g.shadowBlur = 16;
+      g.shadowOffsetY = 6;
+      outlined(g, s.name, X(0), Y(nameY), s.nameColor, s.nameOutlineColor, size * 0.18);
+      g.shadowColor = "transparent";
+      g.shadowBlur = g.shadowOffsetY = 0;
+      outlined(g, s.name, X(0), Y(nameY), s.nameColor, null, 0);
+    }
   }
 
   // 8. separator, or the Good/Evil tag that sits on it (not in ArtView)
@@ -589,6 +580,24 @@ export async function renderCard(s) {
     }
   }
   return out;
+}
+
+// The game's card-name style (TMP name field, Font_Body_Montserrat-Black): white with a soft
+// drop shadow, centred on y, shrunk to fit maxW
+function drawGameTitle(g, text, size, y, maxW) {
+  g.font = `900 ${size}px Montserrat, sans-serif`;
+  const mw = g.measureText(text).width;
+  if (mw > maxW) size *= maxW / mw;
+  g.font = `900 ${size}px Montserrat, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.shadowColor = "rgba(8,2,16,0.75)";
+  g.shadowBlur = size * 0.12;
+  g.shadowOffsetY = size * 0.05;
+  g.fillStyle = "#fff";
+  g.fillText(text, X(0), Y(y));
+  g.shadowColor = "transparent";
+  g.shadowBlur = g.shadowOffsetY = 0;
 }
 
 // Rarity symbol of the Art form (prefab SPR_Rarity): the game's white sprite, tinted
