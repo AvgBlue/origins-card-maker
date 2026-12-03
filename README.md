@@ -13,10 +13,9 @@ Open `CardMaker/index.html` through a local web server: run `python3 tools/serve
 - Rules text in the game's own font and spacing (Montserrat, as its TMP `Font_Body_Montserrat_Regular`), with `**bold**`, `*italic*` and the game's inline text icons (`{power}`, `{health}`, `{mana}` and the keyword icons, or `<sprite name=power>`), with a click-to-insert icon palette
 - Good / Evil / Good & Evil tag and Legendary gem
 - Image and frame break uploads; drag the card to move the image, drop images onto it
-- Pick any card art from the game (already split into image, frame break and nameplate)
 - Frame color picker with previews for plain, pattern and foil finishes
 - Style: the game's card styles, each a border (normal or thin) paired with an art layout (Standard, LowProfile, Ghost, NoFrame, NoFrame Thin, Alt: the game's art masks), with a see-through text panel on the full-art styles, an optional frame break on the Info form, and (with the thin border, stats off and no rules text) the art-only promo look (big name, edition badge, set/illustrator lines)
-- Keyword glyphs, background colour
+- Background colour
 - Graded slab rendered from the game's own slab model (CardSlab3D): holo, white or black label with name, tier, set, sideways serial and grade
 - Export / import `.origcard` files (zip with card.json + images), download as PNG
 
@@ -25,10 +24,9 @@ Open `CardMaker/index.html` through a local web server: run `python3 tools/serve
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install UnityPy numpy texture2ddecoder
-.venv/bin/python tools/extract_assets.py            # everything (~95 MB of card art)
-.venv/bin/python tools/extract_assets.py --no-art   # frames, icons, fonts only
-.venv/bin/python tools/render_frames.py             # flat frame layers + picker thumbnails
+.venv/bin/python tools/extract_assets.py            # art masks, icons, fonts, text icons + the starting art
+.venv/bin/python tools/render_frames.py             # the grey frame layers (recoloured in the editor)
 .venv/bin/python tools/render_slab.py               # graded slab layers + label layout
 ```
 
-Everything in `res/game/` is © Koin Games. This project is unofficial and not affiliated with Koin Games.
+Only what is needed to render your own cards is extracted: no game card art except Dracula's base image, which a new card starts with. Everything in `res/game/` is © Koin Games. This project is unofficial and not affiliated with Koin Games.

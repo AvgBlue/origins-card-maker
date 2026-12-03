@@ -176,7 +176,7 @@ a.default-button:hover, a.default-button:focus {
     background-color: #10072b;
     color: rgb(255, 255, 255);
 }
-/* Every popup (Select Finish, Pick Game Art, Card Details, Info) is the same box: it grows with the
+/* Every popup (Select Finish, Card Details, Info) is the same box: it grows with the
    window up to 1000 x 760 px and leaves a margin on small screens; the body scrolls inside it. */
 :root {
     --popup-w: min(1000px, 94vw);
@@ -395,27 +395,6 @@ hr {
 .finish-options { align-content: center; }
 .finish-option canvas { width: 100%; height: auto; max-height: calc(var(--popup-h) - 170px); object-fit: contain; }
 .finish-option { font-size: clamp(0.95rem, 1.6vw, 1.3rem); }
-.art-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 8px;
-    align-content: start;
-}
-.art-tile {
-    display: flex;
-    flex-direction: column;
-    background: rgba(255, 255, 255, 0.06);
-    border: 2px solid transparent;
-    border-radius: 8px;
-    padding: 4px;
-    cursor: pointer;
-    color: #fff;
-    font: 600 0.85rem 'Montserrat', sans-serif;
-    text-align: left;
-}
-.art-tile:hover { border-color: #4fc3ff; }
-.art-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; }
-.art-tile small { display: block; opacity: 0.65; font-weight: 500; }
 .editor-div h2,
 .frame-controls label {
     font: 800 0.95rem 'Montserrat', sans-serif;

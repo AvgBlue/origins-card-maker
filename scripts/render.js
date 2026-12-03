@@ -369,9 +369,14 @@ function tintFramePixels(frame, color, stroke, width, height) {
   return tinted;
 }
 
-function loadFrameImage(prefix, finish, color) {
-  const scheme = isHexColor(color) ? "grey" : Object.hasOwn(FRAME_COLORS, color) ? color : "silver";
-  return loadImage(gameAsset(`frames/rendered/${prefix}${finish}_${scheme}.png`));
+// every finish is one grey frame, recoloured with the chosen colour (tintFrame)
+function loadFrameImage(prefix, finish) {
+  return loadImage(gameAsset(`frames/rendered/${prefix}${finish}_grey.png`));
+}
+// a frame colour as hex: custom colours as they are, the old named colours (silver, gold...) mapped
+// to theirs, anything else silver
+function frameHex(color) {
+  return isHexColor(color) ? color : FRAME_COLORS[Object.hasOwn(FRAME_COLORS, color) ? color : "silver"];
 }
 
 // A card is two independent choices: the border (normal, or the thin "low profile" one) and the art
@@ -392,7 +397,7 @@ export async function drawFinishPreview(target, { type, form, frameColor, ...sty
   const prefix = `${type}${thin ? "_full" : ""}_`;
   const [shape, frame, stroke] = await Promise.all([
     loadImage(gameAsset(`frames/rendered/${prefix}shape.png`)),
-    loadFrameImage(prefix, finish, frameColor),
+    loadFrameImage(prefix, finish),
     loadImage(gameAsset(`frames/rendered/${prefix}stroke.png`)),
   ]);
   if (!shape || !frame) return;
@@ -400,17 +405,17 @@ export async function drawFinishPreview(target, { type, form, frameColor, ...sty
   const ctx = target.getContext("2d");
   ctx.drawImage(shape, 0, 0, width, height);
   ctx.globalCompositeOperation = "source-in";
-  ctx.fillStyle = thin && form === "art" ? frameColor : FRAME_BG;
+  ctx.fillStyle = thin && form === "art" ? frameHex(frameColor) : FRAME_BG;
   ctx.fillRect(0, 0, width, height);
   ctx.globalCompositeOperation = "source-over";
-  const layer = isHexColor(frameColor) ? tintFrame(frame, frameColor, stroke, width, height) : frame;
+  const layer = tintFrame(frame, frameHex(frameColor), stroke, width, height);
   ctx.drawImage(layer, 0, 0, width, height);
 }
 
 // ---------- the card ----------
 export async function renderCard(s) {
   const type = s.type === "spell" ? "spell" : "unit";
-  const customColor = isHexColor(s.frameColor) ? s.frameColor : null;
+  const customColor = frameHex(s.frameColor);
   const finish = Object.hasOwn(FRAME_FINISHES, s.frameFinish) ? s.frameFinish : "plain";
   const align = ALIGNMENTS[s.alignment] || ALIGNMENTS.none;
   const { thin, layout } = cardStyle(s);
@@ -440,7 +445,7 @@ export async function renderCard(s) {
   const C = (p) => gameAsset("core/" + p + ".png");
 
   const rarity = RARITIES[s.rarity] ? s.rarity : s.legendary ? "legendary" : "common";
-  const [shape, artMask, inspectMask, panelMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype, editionBadge, rarityIcon, breakMask, strokeMask] =
+  const [shape, artMask, inspectMask, panelMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, separator, subtype, editionBadge, rarityIcon, breakMask, strokeMask] =
     await Promise.all([
       loadImage(F(`${FT}shape.png`)),
       loadImage(F(`${FT}artmask.png`)),
@@ -448,7 +453,7 @@ export async function renderCard(s) {
       // case: the whole window (R), with the panel mask drawn over it on the Info form
       loadImage(maskFile(standard && !artForm ? "info" : "inspect")),
       !standard && !artForm ? loadImage(maskFile("panel")) : null,
-      showFrame ? loadFrameImage(FT, finish, s.frameColor) : null,
+      showFrame ? loadFrameImage(FT, finish) : null,
       loadImage(s.mainImage),
       loadImage(s.foregroundImage),
       breakView ? loadImage(s.frameBreakImage) : null,
@@ -456,7 +461,6 @@ export async function renderCard(s) {
       loadImage(C(s.legendary ? "CardIcon_Mana_Legendary" : "CardIcon_Mana")),
       loadImage(C("CardIcon_Power")),
       loadImage(C("CardIcon_Health")),
-      loadImage(C("CardIcon_Base")),
       loadImage(C("CardInfo_Separator")),
       align.sprite ? loadImage(C(align.sprite)) : null,
       artForm && s.showEdition !== false && s.edition ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
