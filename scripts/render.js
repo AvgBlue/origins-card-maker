@@ -74,7 +74,7 @@ const L = {
   artView: {
     // Positions measured from in-game slab captures of art-view cards (Ali Baba, Heroic Charge).
     nameY: -0.40, plateW: 1.44,
-    edition: { y: -0.765, w: 0.375, h: 0.094, font: 0.052 }, // 25% bigger than the promo measurement
+    edition: { y: -0.79, w: 0.375, h: 0.094, font: 0.052 }, // 25% bigger and a little lower than the promo measurement
     cardInfo: { x: -0.665, y: [-0.825, -0.868, -0.911], font: 0.032 },
     // the art sits inside a thin near-black border that follows the card shape
     border: 0.035, borderColor: "#0b0a10",
