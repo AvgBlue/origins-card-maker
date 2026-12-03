@@ -85,10 +85,42 @@ def extract_frames():
     for _, o, d in objects(bundle("cardframeskinparts"), ("Sprite",)):
         if d.m_Name in ("Frame_Minion_LegendaryTag_Mask", "Edition_Badge"):
             d.image.save(out / f"{d.m_Name}.png")
+    extract_art_masks()
     fx = mkdir("fx")
     for _, o, d in objects(bundle("cardframeskinparts"), ("Texture2D",)):
         if d.m_Name in ("FoilTex_Wavy01", "Tex-Gradient-Rainbow_01", "FrameNoise_E"):
             d.image.convert("RGB").save(fx / f"{d.m_Name}.webp", quality=85)
+
+
+def extract_art_masks():
+    """The art shader's _FrameArray mask of the bordered base cards, in the art layer's UV space
+    (the square art quad). R = art window, G = everything above the panel line (frame break), B = info panel.
+      Art form (inspect): art = R
+      Info form (hand):   art = R minus B, the panel (chamfered top corners) drawn over the rest
+    Legendary cards (MC / SC) have their own, slightly larger masks (FrameMask_*_Legendary).
+    Full-art (borderless) cards use FrameMask_*_LowProfile, whose R ends at the bottom plate.
+    The _Alt / _NoInset / _Ghost / _NoFrame / _LowProfile masks belong to other card variants."""
+    out = mkdir("frames")
+    wanted = {
+        "FrameMask_Minion": "unit", "FrameMask_Spell": "spell",
+        "FrameMask_Minion_Legendary": "unit_legendary", "FrameMask_Spell_Legendary": "spell_legendary",
+        # borderless (full art) cards: R stops at the bottom plate, which stays dark
+        "FrameMask_Minion_LowProfile": "unit_full", "FrameMask_Spell_LowProfile": "spell_full",
+    }
+    for pre in ("generated_pack", "cardskinparts"):
+        if not wanted:
+            break
+        for _, o, d in objects(bundle(pre), ("Texture2D",)):
+            if d.m_Name in wanted:
+                kind = wanted.pop(d.m_Name)
+                r, g, b = d.image.convert("RGB").split()
+                a = Image.new("L", r.size, 255)
+                # break = G: where the character layers may show past the window (frame break)
+                for view, ch in (("inspect", r), ("info", ImageChops.subtract(r, b)), ("break", g)):
+                    Image.merge("RGBA", (a, a, a, ch)).save(out / f"{kind}_{view}_artmask.png")
+            if not wanted:
+                break
+    print("art masks missing:", list(wanted) or "none")
 
 
 # ---------- core card parts (mana gem, stat icons, separator, alignment tags) ----------
@@ -383,6 +415,9 @@ if __name__ == "__main__":
     if "--nameplates" in sys.argv:  # only add what an earlier extraction missed
         extract_missing_nameplates()
         extract_rarity_icons()
+        sys.exit()
+    if "--art-masks" in sys.argv:  # only the art window masks
+        extract_art_masks()
         sys.exit()
     extract_frames()
     extract_core()

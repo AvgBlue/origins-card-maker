@@ -52,13 +52,12 @@ const FRAME_BG = "rgb(37,15,57)";
 const L = {
   mana: { x: -0.564, y: 0.872, size: 0.384, sizeLegendary: 0.59, font: 2.5 * PT },
   statBand: { x: 0, y: -0.791, w: 1.271, h: 0.298 },
-  power: { icon: { x: -0.21, y: -0.827, w: 0.209, h: 0.2915 }, textRight: -0.33, y: -0.811, font: 3.15 * PT },
-  health: { icon: { x: 0.23, y: -0.826, w: 0.2244, h: 0.2112 }, textLeft: 0.32, y: -0.811, font: 3.15 * PT },
+  power: { icon: { x: -0.21, y: -0.827, w: 0.209, h: 0.2915 }, textRight: -0.33, y: -0.811, font: 3.6 * PT },
+  health: { icon: { x: 0.23, y: -0.826, w: 0.2244, h: 0.2112 }, textLeft: 0.32, y: -0.811, font: 3.6 * PT },
   name: { y: 0.1, w: 1.22, font: 1.05 * PT, plateW: 1.0 },
   separator: { y: -0.105, w: 1.036, h: 0.0264 },
   subtype: { y: -0.105, w: 1.126, h: 0.088, font: 0.77 * PT, split: 0.25 },
   rules: { y: -0.39, w: 1.15, h: 0.48, font: 0.75 * PT },
-  legendTag: { unit: { x: -0.464, y: 0.547 }, spell: { x: -0.481, y: 0.552 }, w: 0.4944, h: 0.8883 },
   // Hand view: the art shader fades the art out above the info panel (_ArtFade / _Panel_* values)
   artFadeTop: 0.28,
   artFadeBottom: 0.02,
@@ -309,6 +308,7 @@ export async function renderCard(s) {
   const full = !!s.fullArt;
   const F = (p) => gameAsset("frames/rendered/" + p);
   const FT = full ? `${type}_full_` : `${type}_`;
+  const maskType = `${type}${full ? "_full" : s.legendary ? "_legendary" : ""}`;
   const hasText = !!(s.description || "").trim();
   // Four forms, as in the game: every frame skin has an Info view (rules box, stats) and an Art
   // view (nameplate logo, credits, rarity icon), and the skin itself is bordered or borderless.
@@ -323,15 +323,17 @@ export async function renderCard(s) {
   const C = (p) => gameAsset("core/" + p + ".png");
 
   const rarity = RARITIES[s.rarity] ? s.rarity : s.legendary ? "legendary" : "common";
-  const [shape, artMask, frame, legendTag, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype, editionBadge, rarityIcon] =
+  const [shape, artMask, inspectMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype, editionBadge, rarityIcon, breakMask] =
     await Promise.all([
       loadImage(F(`${FT}shape.png`)),
       loadImage(F(`${FT}artmask.png`)),
+      inspect || hand || artView
+        ? loadImage(gameAsset(`frames/${maskType}_${hand ? "info" : "inspect"}_artmask.png`))
+        : null,
       showFrame ? loadImage(F(`${FT}${finish}_${color}.png`)) : null,
-      s.legendary && showFrame && !full && !inspect ? loadImage(gameAsset("frames/Frame_Minion_LegendaryTag_Mask.png")) : null,
       loadImage(s.mainImage),
       loadImage(s.foregroundImage),
-      loadImage(s.frameBreakImage),
+      artForm ? loadImage(s.frameBreakImage) : null,
       loadImage(s.titleImage),
       loadImage(C(s.legendary ? "CardIcon_Mana_Legendary" : "CardIcon_Mana")),
       loadImage(C("CardIcon_Power")),
@@ -341,6 +343,7 @@ export async function renderCard(s) {
       align.sprite ? loadImage(C(align.sprite)) : null,
       artView ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
       artForm ? loadImage(gameAsset(`icons/rarity_${rarity}.png`)) : null,
+      artForm && s.frameBreakImage ? loadImage(gameAsset(`frames/${maskType}_break_artmask.png`)) : null,
     ]);
 
   const out = canvas();
@@ -381,12 +384,18 @@ export async function renderCard(s) {
       ag.globalAlpha = 1;
     }
     ag.globalCompositeOperation = "destination-in";
-    // ArtView has no bottom plate, so the art fills the whole card shape
-    if (artView) {
+    // ArtView: the LowProfile window (R), which stops at the dark bottom plate; if the mask
+    // isn't extracted, the art fills the card shape inside a thin border
+    if (artView && !inspectMask) {
       const b = U(L.artView.border);
       ag.drawImage(shape, OX + b, OX + b, QUAD_W - 2 * b, QUAD_H - 2 * b);
+    } else if (inspectMask) {
+      // bordered forms: the art shader's FrameMask, mapped onto the square art quad at its
+      // resting place, so it stays put when the image is zoomed or moved. Art form: window
+      // (R). Info form: card interior minus the info panel (R - B, panel with chamfered corners).
+      ag.drawImage(inspectMask, OX + (QUAD_W - QUAD_H) / 2, OX, QUAD_H, QUAD_H);
     } else ag.drawImage(artMask, OX, OX, QUAD_W, QUAD_H);
-    if (!full && bg && s.infoPanel !== false) {
+    if (!full && !inspectMask && bg && s.infoPanel !== false) {
       /* NO-ART-FADE: the gradient fade, replaced by a hard cut at the panel top
       const fade = ag.createLinearGradient(0, Y(L.artFadeTop), 0, Y(L.artFadeBottom));
       fade.addColorStop(0, "rgba(0,0,0,1)");
@@ -402,13 +411,7 @@ export async function renderCard(s) {
   // 3. border
   if (frame) g.drawImage(frame, OX, OX, QUAD_W, QUAD_H);
 
-  // 4. legendary corner tag
-  if (legendTag) {
-    const p = L.legendTag[type];
-    place(g, legendTag, p.x, p.y, L.legendTag.w, L.legendTag.h);
-  }
-
-  // 4b. mana gem: on top of the border, but under the frame break (the character can cover it)
+  // 4. mana gem: on top of the border on the Info form
   if (stats) {
     const gs = s.legendary ? L.mana.sizeLegendary : L.mana.size;
     place(g, gem, L.mana.x, L.mana.y, gs, gs);
@@ -418,38 +421,27 @@ export async function renderCard(s) {
     outlined(g, String(s.cost ?? ""), X(L.mana.x), Y(L.mana.y) + U(0.008), "#fff", "#1a0b2b", U(0.022));
   }
 
-  // 5. frame break: character layers above the frame and the gem. Only the text block (name,
-  //    tag, rules text and stats, from the top of the panel down, across the card) hides them;
-  //    the border never cuts them and outside the card they show freely.
-  // only full-art cards break the frame; on normal cards (hand and inspect views) the art stays inside
-  if (fg && full) {
-    if (!artRect) artRect = { x: OX, y: OX, w: QUAD_W, h: QUAD_H };
-    if (artView) {
-      // art view: the character may cover the thin border, but stays inside the card shape
-      const pop = canvas();
-      const pg = pop.getContext("2d");
+  // 5. Art form only: the character can extend into the canvas padding.
+  if (fg) {
+    const pop = canvas();
+    const pg = pop.getContext("2d");
+    if (artRect) {
       pg.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
-      pg.globalCompositeOperation = "destination-in";
-      pg.drawImage(shape, OX, OX, QUAD_W, QUAD_H);
-      g.drawImage(pop, 0, 0);
     } else {
-      // the text block = the inside of the panel (the art window below the panel top) + the stat bar;
-      // the border around it is not part of it, so the character can go over the border
-      const pop = canvas();
-      const pg = pop.getContext("2d");
-      pg.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
-      const block = canvas();
-      const bg2 = block.getContext("2d");
-      bg2.drawImage(artMask, OX, OX, QUAD_W, QUAD_H);
-      bg2.clearRect(0, 0, CARD_W, Y(panelTop));
-      if (stats && type === "unit") {
-        bg2.fillStyle = "#000";
-        bg2.fillRect(X(L.statBand.x - L.statBand.w / 2), Y(L.statBand.y + L.statBand.h / 2), U(L.statBand.w), U(L.statBand.h));
-      }
-      pg.globalCompositeOperation = "destination-out";
-      pg.drawImage(block, 0, 0);
-      g.drawImage(pop, 0, 0);
+      drawCover(pg, fg, s.zoom, s.offsetX, s.offsetY);
     }
+    if (breakMask) {
+      // The mask protects the bottom plate. Apply it below the top padding so the
+      // character can still extend above the card.
+      pg.beginPath();
+      pg.rect(0, OX, CARD_W, CARD_H - OX);
+      pg.clip();
+      pg.globalCompositeOperation = "destination-in";
+      pg.drawImage(breakMask, OX + (QUAD_W - QUAD_H) / 2, OX, QUAD_H, QUAD_H);
+    } else if (inspect) {
+      pg.clearRect(0, Y(panelTop), CARD_W, CARD_H);
+    }
+    g.drawImage(pop, 0, 0);
   }
 
 
@@ -555,15 +547,16 @@ export async function renderCard(s) {
   // 10. stats (the mana gem is drawn earlier, under the frame break)
   if (stats) {
     if (type === "unit") {
-      place(g, band, L.statBand.x, L.statBand.y, L.statBand.w, L.statBand.h);
+      // the bordered Info card (hand view) has no stat band: the numbers sit on the dark panel
+      if (!hand) place(g, band, L.statBand.x, L.statBand.y, L.statBand.w, L.statBand.h);
       place(g, power, L.power.icon.x, L.power.icon.y, L.power.icon.w, L.power.icon.h);
       place(g, health, L.health.icon.x, L.health.icon.y, L.health.icon.w, L.health.icon.h);
       g.font = `700 ${U(L.power.font)}px Montserrat, sans-serif`;
       g.textBaseline = "middle";
       g.textAlign = "right";
-      outlined(g, String(s.power ?? ""), X(L.power.textRight), Y(L.power.y), "#fff", "#1a0b2b", U(0.03));
+      outlined(g, String(s.power ?? ""), X(L.power.textRight), Y(L.power.y), "#fff", "#000", U(0.042));
       g.textAlign = "left";
-      outlined(g, String(s.health ?? ""), X(L.health.textLeft), Y(L.health.y), "#fff", "#1a0b2b", U(0.03));
+      outlined(g, String(s.health ?? ""), X(L.health.textLeft), Y(L.health.y), "#fff", "#000", U(0.042));
     }
   }
   return out;

@@ -7,7 +7,7 @@ import { render, gameAsset, loadTextSprites, FRAME_COLORS, FRAME_FINISHES } from
 // Stores the image sources for the card: data URLs from uploads, or game asset URLs from the art picker
 let imagesBase64 = {
   mainImage: gameAsset("cards/C00118_V00000_bg.webp"),        // Main image of the card
-  foregroundImage: null,                                       // Drawn over the image, inside the frame
+  foregroundImage: null,                                       // Retained for older .origcard files
   frameBreakImage: gameAsset("cards/C00118_V00000_fg.webp"),  // Drawn over the frame
   titleImage: gameAsset("cards/C00118_V00000_name.webp"),     // Name artwork
 };
@@ -174,7 +174,6 @@ function imageChange(key) {
   };
 }
 const mainImageChange = imageChange("mainImage");
-const foregroundImageChange = imageChange("foregroundImage");
 const frameBreakImageChange = imageChange("frameBreakImage");
 const titleImageChange = imageChange("titleImage");
 
@@ -187,7 +186,6 @@ function clearImage(key) {
   };
 }
 const clearMainImage = clearImage("mainImage");
-const clearForegroundImage = clearImage("foregroundImage");
 const clearFrameBreakImage = clearImage("frameBreakImage");
 const clearTitleImage = clearImage("titleImage");
 
@@ -596,11 +594,9 @@ for (const c of [cardCanvas, $("cardImageArt")]) {
 Object.assign(window, {
   updateResult,
   mainImageChange,
-  foregroundImageChange,
   frameBreakImageChange,
   titleImageChange,
   clearMainImage,
-  clearForegroundImage,
   clearFrameBreakImage,
   clearTitleImage,
   clearArt,

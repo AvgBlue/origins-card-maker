@@ -72,7 +72,7 @@
             </div>
             <div class="editor-div">
                 <div style="display: flex; justify-content: space-evenly;">
-                    <textarea id="name" name="name" placeholder="Name" class="default-input" style="width: 162px; height: 18px; margin-right: 8px; resize: none;" oninput="updateResult()">Dracula</textarea>
+                    <textarea id="name" name="name" placeholder="Name" class="default-input" style="width: 162px; height: 18px; margin-right: 8px; resize: none;" oninput="updateResult()"></textarea>
                     <input type="color" id="nameColor" name="nameColor" class="default-input" title="Name colour (Art form; the Info form always uses the game's white title)" style="width: 30px; height: 30px; padding: 1px;" value="#ffffff" oninput="updateResult()">
                 </div>
                 <!-- these title controls style the Art form only; the Info form always uses the game's own title -->
@@ -112,17 +112,16 @@
                     <input type="number" id="power" name="power" placeholder="Power" title="Power (leave Power and Health empty for a Spell)" class="default-input" style="width: 56px; margin-right: 8px;" value="3" oninput="updateResult()">
                     <input type="number" id="health" name="health" placeholder="Health" title="Health" class="default-input" style="width: 56px;" value="2" oninput="updateResult()">
                 </div>
-                <textarea id="description" name="description" placeholder="Description" class="default-input" style="width: 200px; height: 90px; resize: both; max-height: 150px; max-width: 350px; min-height: 70px; min-width: 200px;" oninput="updateResult()">When you discard, return me from your graveyard to hand.
-**On Reveal: Summon** Brides of Dracula [2{power} / 2{health}] on a random space here.</textarea>
+                <textarea id="description" name="description" placeholder="Description" class="default-input" style="width: 200px; height: 90px; resize: both; max-height: 150px; max-width: 350px; min-height: 70px; min-width: 200px;" oninput="updateResult()"></textarea>
                 <div id="textIcons" class="text-icons" title="Insert an icon into the rules text"></div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <select id="alignment" name="alignment" title="Good / Evil tag" class="default-input" style="width: 120px; margin-right: 8px;" onchange="updateResult()">
-                        <option value="evil">Evil</option>
+                        <option value="none" selected>No tag</option>
                         <option value="good">Good</option>
+                        <option value="evil">Evil</option>
                         <option value="both">Good &amp; Evil</option>
-                        <option value="none">No tag</option>
                     </select>
-                    <label class="check-label" title="Winged mana gem and legendary corner tag"><input type="checkbox" id="legendary" name="legendary" onchange="updateResult()" checked> Legendary</label>
+                    <label class="check-label" title="Winged mana gem"><input type="checkbox" id="legendary" name="legendary" onchange="updateResult()"> Legendary</label>
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <label for="mainImage" class="default-button" style="width: 162px; margin-right: 8px;">Upload Image</label>
@@ -130,12 +129,7 @@
                     <button class="default-button reset-button" title="Remove image" onclick="clearMainImage()"></button>
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
-                    <label for="foregroundImage" class="default-button" style="width: 162px; margin-right: 8px;">Upload Foreground</label>
-                    <input type="file" id="foregroundImage" name="foregroundImage" accept="image/*" style="display: none;" onchange="foregroundImageChange(event)">
-                    <button class="default-button reset-button" title="Remove foreground" onclick="clearForegroundImage()"></button>
-                </div>
-                <div style="display: flex; justify-content: space-evenly;">
-                    <label for="frameBreakImage" class="default-button" style="width: 162px; margin-right: 8px;">Upload Frame Break</label>
+                    <label for="frameBreakImage" class="default-button" title="Applies to the Art form" style="width: 162px; margin-right: 8px;">Upload Frame Break</label>
                     <input type="file" id="frameBreakImage" name="frameBreakImage" accept="image/*" style="display: none;" onchange="frameBreakImageChange(event)">
                     <button class="default-button reset-button" title="Remove frame break" onclick="clearFrameBreakImage()"></button>
                 </div>
@@ -236,14 +230,14 @@
             <p>Line breaks are kept. Use **bold** and *italic* (or the game's &lt;b&gt; and &lt;i&gt;). The text is set in the game's rules font (Montserrat, with the game's letter, word and line spacing).</p>
             <p>Icons: click one under the text box, or type its name in braces: {power}, {health}, {mana}, and the keyword icons {shield}, {deathtouch}, {trample}, {move}, {defender}, {firststrike}, {snipe}, {rebirth}, {doubleattack}, {stunned}. The game's own &lt;sprite name=power&gt; also works, so card text copied from the game can be pasted as it is. These are the game's inline text sprites, at the size and position the game draws them.</p>
             <h2>Good / Evil and Legendary:</h2>
-            <p>Choose the Good, Evil or Good &amp; Evil tag under the name, or no tag. Legendary gives the card the winged gold mana gem and the legendary corner tag.</p>
-            <h2>Image, Foreground and Frame Break:</h2>
-            <p>Upload an image for the card and drag the card preview to move it; the slider zooms it. The foreground is drawn over the image but stays inside the frame. The frame break is drawn over the frame, so the character can pop out: it should only contain the parts that should be in front of the frame (a tool like <a href="https://www.remove.bg" target="_blank" rel="noopener noreferrer">remove.bg</a> helps).</p>
+            <p>Choose the Good, Evil or Good &amp; Evil tag under the name, or no tag. Legendary gives the card the winged gold mana gem.</p>
+            <h2>Image and Frame Break:</h2>
+            <p>Upload an image for the card and drag the card preview to move it. Use the slider to zoom. On the Art form, the frame break image can extend past the card edge into the surrounding space. Use a transparent image containing only the parts of the character that should appear in front of the border.</p>
             <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
             <h2>Frame:</h2>
             <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures.</p>
             <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side, each with its own Download button below it; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card, next to the Download button for the card shown. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text in the game's title style, and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
-            <p><b>Borderless</b> switches to the game's "low profile" frame, used by its full-art variants: the art fills the whole card. On the Info form the name and rules text sit on a see-through panel, and the slider next to it sets how see-through it is; the character can also break out of the frame (Upload Frame Break). On the Art form you get the look of the printed promos: a big logo and an edition badge. Picking one of the game's alternate arts (variant 010 and up) turns it on. A square image of the full character works best.</p>
+            <p><b>Borderless</b> switches to the game's "low profile" frame. On the Info form, the name and rules text sit on a see-through panel with adjustable opacity. On the Art form, you get a big logo and edition badge like the printed promos. Picking one of the game's alternate arts (variant 010 and up) turns Borderless on. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency. Turn on the Slab switch under the Art card (or next to the Info / Art switch) to show the Art form in the game's graded slab (the Info form never goes in the slab), rendered from the slab model in the game files. The Edit button next to that switch picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
             <h2>Import and Export:</h2>
