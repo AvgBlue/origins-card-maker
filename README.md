@@ -14,7 +14,7 @@ Open `CardMaker/index.html` through a local web server: run `python3 tools/serve
 - Good / Evil / Good & Evil tag and Legendary gem
 - Image and frame break uploads; drag the card to move the image, drop images onto it
 - Pick any card art from the game (already split into image, frame break and nameplate)
-- Frame picker: 8 colours × plain / pattern / foil, rendered from the game's frame shader inputs
+- Frame color picker with previews for plain, pattern and foil finishes
 - Full Art toggle: the game's borderless "low profile" frames (used by its full-art variants), with a see-through text panel; with stats off and no rules text it gives the art-only promo look (big name, edition badge, set/illustrator lines)
 - Keyword glyphs, background colour
 - Graded slab rendered from the game's own slab model (CardSlab3D): holo, white or black label with name, tier, set, sideways serial and grade

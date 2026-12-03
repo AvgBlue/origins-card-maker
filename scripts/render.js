@@ -25,10 +25,14 @@ export const gameAsset = (p) => GAME + p;
 
 // FrameGradient rows (colour schemes) and finishes rendered by tools/render_frames.py
 export const FRAME_COLORS = {
-  silver: "Silver", gold: "Gold", brightgold: "Bright gold", purple: "Purple",
-  blue: "Blue", green: "Green", red: "Red", grey: "Grey",
+  silver: "#d7dde6", gold: "#c99f3b", brightgold: "#e7d704", purple: "#380f4b",
+  blue: "#375795", green: "#3ec41a", red: "#c3192f", grey: "#b1b1b1",
 };
 export const FRAME_FINISHES = { plain: "Plain", pattern: "Pattern", foil: "Foil" };
+
+export function isHexColor(value) {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+}
 
 export const RARITIES = {
   common: { label: "Common" }, rare: { label: "Rare" }, epic: { label: "Epic" }, legendary: { label: "Legendary" },
@@ -299,17 +303,60 @@ async function drawRules(g, text, outline = false, R = L.rules) {
   g.letterSpacing = "0px";
 }
 
+// Remap the grayscale finish around the chosen color. Use each channel's
+// intensity so the foil layer keeps its iridescent highlights.
+function tintFrame(frame, color, width = frame.width, height = frame.height) {
+  const tinted = canvas(width, height);
+  const ctx = tinted.getContext("2d");
+  ctx.drawImage(frame, 0, 0, width, height);
+  const pixels = ctx.getImageData(0, 0, tinted.width, tinted.height);
+  const rgb = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16));
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    if (pixels.data[i + 3] === 0) continue;
+    for (let channel = 0; channel < 3; channel++) {
+      const shade = pixels.data[i + channel] / 255;
+      const base = rgb[channel];
+      pixels.data[i + channel] = shade < 0.5
+        ? base * (0.55 + 0.9 * shade)
+        : base + (255 - base) * (shade - 0.5) * 0.3;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return tinted;
+}
+
+function loadFrameImage(prefix, finish, color) {
+  const scheme = isHexColor(color) ? "grey" : Object.hasOwn(FRAME_COLORS, color) ? color : "silver";
+  return loadImage(gameAsset(`frames/rendered/${prefix}${finish}_${scheme}.png`));
+}
+
+export async function drawFinishPreview(target, { type, fullArt, form, frameColor }, finish) {
+  const prefix = `${type}${fullArt ? "_full" : ""}_`;
+  const [shape, frame] = await Promise.all([
+    loadImage(gameAsset(`frames/rendered/${prefix}shape.png`)),
+    loadFrameImage(prefix, finish, frameColor),
+  ]);
+  if (!shape || !frame) return;
+  const { width, height } = target;
+  const ctx = target.getContext("2d");
+  ctx.drawImage(shape, 0, 0, width, height);
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = fullArt && form === "art" ? frameColor : FRAME_BG;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(tintFrame(frame, frameColor, width, height), 0, 0, width, height);
+}
+
 // ---------- the card ----------
 export async function renderCard(s) {
   const type = s.type === "spell" ? "spell" : "unit";
-  const color = FRAME_COLORS[s.frameColor] ? s.frameColor : "silver";
-  const finish = FRAME_FINISHES[s.frameFinish] ? s.frameFinish : "plain";
+  const customColor = isHexColor(s.frameColor) ? s.frameColor : null;
+  const finish = Object.hasOwn(FRAME_FINISHES, s.frameFinish) ? s.frameFinish : "plain";
   const align = ALIGNMENTS[s.alignment] || ALIGNMENTS.none;
   const full = !!s.fullArt;
   const F = (p) => gameAsset("frames/rendered/" + p);
   const FT = full ? `${type}_full_` : `${type}_`;
   const maskType = `${type}${full ? "_full" : s.legendary ? "_legendary" : ""}`;
-  const hasText = !!(s.description || "").trim();
   // Four forms, as in the game: every frame skin has an Info view (rules box, stats) and an Art
   // view (nameplate logo, credits, rarity icon), and the skin itself is bordered or borderless.
   //   info + border = hand    info + borderless = full
@@ -319,7 +366,7 @@ export async function renderCard(s) {
   const inspect = !full && artForm;
   const hand = !full && !artForm;
   const stats = s.showStats && !artForm;
-  const showFrame = !full || stats;
+  const showFrame = !full || stats || (artView && !!customColor);
   const C = (p) => gameAsset("core/" + p + ".png");
 
   const rarity = RARITIES[s.rarity] ? s.rarity : s.legendary ? "legendary" : "common";
@@ -330,7 +377,7 @@ export async function renderCard(s) {
       inspect || hand || artView
         ? loadImage(gameAsset(`frames/${maskType}_${hand ? "info" : "inspect"}_artmask.png`))
         : null,
-      showFrame ? loadImage(F(`${FT}${finish}_${color}.png`)) : null,
+      showFrame ? loadFrameImage(FT, finish, s.frameColor) : null,
       loadImage(s.mainImage),
       loadImage(s.foregroundImage),
       artForm ? loadImage(s.frameBreakImage) : null,
@@ -360,9 +407,12 @@ export async function renderCard(s) {
   // 1. card-shaped base in the frame's background colour
   g.drawImage(shape, OX, OX, QUAD_W, QUAD_H);
   g.globalCompositeOperation = "source-in";
-  g.fillStyle = artView ? L.artView.borderColor : s.panelColor || FRAME_BG;
+  g.fillStyle = artView ? customColor || L.artView.borderColor : s.panelColor || FRAME_BG;
   g.fillRect(0, 0, CARD_W, CARD_H);
   g.globalCompositeOperation = "source-over";
+  const frameLayer = frame && customColor ? tintFrame(frame, customColor) : frame;
+  // The low-profile Art frame sits behind its artwork and the player credits.
+  if (artView && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
 
   // 2. art, clipped to the art window and faded out above the info panel
   //    (full art: no fade, a translucent info square behind the text instead)
@@ -375,7 +425,7 @@ export async function renderCard(s) {
     if (bg) artRect = drawCover(ag, bg, s.zoom, s.offsetX, s.offsetY);
     // foreground: extra art drawn over the main image, still inside the frame
     if (fgUnder && artRect) ag.drawImage(fgUnder, artRect.x, artRect.y, artRect.w, artRect.h);
-    if (full && !artForm && hasText && s.infoPanel !== false) {
+    if (full && !artForm && s.infoPanel !== false) {
       ag.globalAlpha = s.panelOpacity ?? L.info.opacity;
       ag.fillStyle = s.panelColor || FRAME_BG;
       ag.beginPath();
@@ -409,7 +459,7 @@ export async function renderCard(s) {
   }
 
   // 3. border
-  if (frame) g.drawImage(frame, OX, OX, QUAD_W, QUAD_H);
+  if (!artView && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
 
   // 4. mana gem: on top of the border on the Info form
   if (stats) {
@@ -510,9 +560,9 @@ export async function renderCard(s) {
     g.textBaseline = "middle";
     g.shadowColor = "rgba(0,0,0,0.8)";
     g.shadowBlur = U(0.01);
-    g.fillStyle = "#fff";
+    g.fillStyle = s.artFooterColor ?? "#fff";
     lines.filter(Boolean).forEach((t, i) => g.fillText(t, X(ci.x), Y(ci.y[i]))); // no gaps for empty lines
-    drawRarity(g, rarityIcon, "#fff");
+    drawRarity(g, rarityIcon, g.fillStyle);
     g.shadowColor = "transparent";
   } else if (inspect) {
     // credits on the bottom border, set symbol on the right
@@ -521,9 +571,9 @@ export async function renderCard(s) {
     g.font = `700 ${U(c.font)}px Montserrat, sans-serif`;
     g.textAlign = "left";
     g.textBaseline = "middle";
-    g.fillStyle = c.color;
+    g.fillStyle = s.artFooterColor ?? c.color;
     lines.filter(Boolean).forEach((t, i) => g.fillText(t, X(c.x), Y(c.y[i])));
-    drawRarity(g, rarityIcon, c.color);
+    drawRarity(g, rarityIcon, g.fillStyle);
   } else if (subtype) {
     place(g, subtype, 0, L.subtype.y, L.subtype.w, L.subtype.h);
     g.font = `700 ${U(L.subtype.font)}px Montserrat, sans-serif`;

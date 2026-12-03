@@ -194,8 +194,10 @@ def render_set(img, materials, prefix, mats, masks):
 
                 frame = np.broadcast_to(col(frame_u), (h, w, 3)).copy()
                 if overlay is not None:
-                    # pattern: lighter ramp colour drawn through the contour-line texture
-                    frame = frame * (1 - overlay) + col(min(1, frame_u + 0.65)) * overlay
+                    # Low-profile materials already use the brightest ramp color.
+                    # Use darker contour lines there so the pattern remains visible.
+                    pattern_u = frame_u - 0.65 if frame_u >= 0.95 else min(1, frame_u + 0.65)
+                    frame = frame * (1 - overlay) + col(pattern_u) * overlay
                 if foil is not None:
                     tinted = np.clip(frame * foil * foil_gain, 0, 1) if foil_multiply else np.clip(frame + foil * foil_gain * 0.25, 0, 1)
                     frame = frame * (1 - foil_alpha) + tinted * foil_alpha

@@ -218,15 +218,6 @@ a.default-button:hover, a.default-button:focus {
         -3px -3px 3px #000;
     color: white;
 }
-.frame-category {
-    width: 100%;
-}
-.frame-image {
-    width: 125px;
-    height: auto;
-    cursor: pointer;
-    margin-bottom: 10px;
-}
 .credits-button {
     background: #10072b;
     color: #fff;
@@ -352,20 +343,33 @@ hr {
     font: 600 0.95em 'Montserrat', sans-serif;
 }
 .slab-form .default-input { width: 220px; }
-.frame-category { display: flex; flex-wrap: wrap; gap: 6px; }
-.frame-choice {
+.slab-form input[type="color"] { width: 30px; height: 30px; padding: 1px; }
+.frame-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+}
+.frame-controls input { width: 30px; height: 30px; padding: 1px; }
+#localServerNotice { color: white; text-align: center; }
+#localServerNotice a { color: #8ed7ff; }
+.finish-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.finish-option {
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 4px;
     cursor: pointer;
     border-radius: 8px;
     padding: 4px;
     border: 2px solid transparent;
+    background: transparent;
+    color: white;
+    font: 600 0.95rem 'Montserrat', sans-serif;
 }
-.frame-choice:hover { border-color: #4fc3ff; }
-.frame-choice.selected { border-color: #fff; background: rgba(255, 255, 255, 0.1); }
-.frame-choice h3 { margin: 2px 0 0; font-size: 0.95rem; }
-.frame-choice .frame-image { width: 110px; margin: 0; }
+.finish-option:hover { border-color: #4fc3ff; }
+.finish-option[aria-pressed="true"] { border-color: #fff; background: rgba(255, 255, 255, 0.1); }
+.finish-option canvas { width: 100%; height: auto; }
 .art-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -387,8 +391,10 @@ hr {
 .art-tile:hover { border-color: #4fc3ff; }
 .art-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; }
 .art-tile small { display: block; opacity: 0.65; font-weight: 500; }
-.editor-div h2 {
+.editor-div h2,
+.frame-controls label {
     font: 800 0.95rem 'Montserrat', sans-serif;
+    color: white;
     text-align: left;
     align-self: center;
     text-shadow: 1px 1px 2px #000;

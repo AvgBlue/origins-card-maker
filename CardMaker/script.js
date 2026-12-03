@@ -1,7 +1,7 @@
 // Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io
 // The editor, popups, import/export and drag & drop follow his code; the card itself is drawn by
 // ../scripts/render.js from layers extracted from the Origins TCG client.
-import { render, gameAsset, loadTextSprites, FRAME_COLORS, FRAME_FINISHES } from "../scripts/render.js";
+import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES } from "../scripts/render.js";
 
 
 // Stores the image sources for the card: data URLs from uploads, or game asset URLs from the art picker
@@ -19,8 +19,8 @@ var offsetY = 0;
 
 // Global state for card settings (passed straight to render())
 let cardSettings = {
-  frameColor: "silver",   // FrameGradient colour scheme
-  frameFinish: "plain",   // plain / pattern / foil (default: plain silver, as on the game's base cards)
+  frameColor: document.getElementById("frameColor").defaultValue,
+  frameFinish: "plain",
 };
 
 // For change detection and rendering the card
@@ -72,6 +72,8 @@ function updateResult() {
     panelOpacity: $("panelOpacity").value / 100,
   });
   Object.assign(cardSettings, imagesBase64);
+  const defaultArtColor = cardSettings.fullArt ? "#ffffff" : "#16141a";
+  $("artFooterColor").value = cardSettings.artFooterColor ?? defaultArtColor;
   // keep the switches by the card in step with the settings
   const art = cardSettings.form === "art";
   $("formSwitch").checked = art;
@@ -225,11 +227,6 @@ document.addEventListener("keyup", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".default-popup").forEach((p) => closePopup(p.id));
 });
 
-function selectFrame() {
-  updateFrameThumbs();
-  markSelectedFrame();
-  openPopup("frameSelectPopup");
-}
 async function selectArt() {
   await loadCardsIndex();
   renderArtGrid($("artSearch").value);
@@ -338,6 +335,7 @@ async function exportCard() {
           show: chk("slab"),
           saga: val("saga"), label: val("slabLabel"), illustrator: val("illustrator"), setLine: val("setLine"),
           serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"),
+          artFooterColor: cardSettings.artFooterColor,
         },
       },
     };
@@ -427,11 +425,14 @@ async function importCardFile(file) {
     setChk("slab", slab.show);
     ["saga", "illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
     setVal("slabLabel", slab.label || (slab.dark ? "black" : "holo")); // older files had a "dark" tick box
+    cardSettings.artFooterColor = [slab.artFooterColor, slab.rarityColor].find(isHexColor);
 
     offsetX = typeof mainImg.offsetX === "number" ? mainImg.offsetX : 0;
     offsetY = typeof mainImg.offsetY === "number" ? mainImg.offsetY : 0;
-    if (FRAME_COLORS[frame.color]) cardSettings.frameColor = frame.color;
-    if (FRAME_FINISHES[frame.finish]) cardSettings.frameFinish = frame.finish;
+    const legacyColor = Object.hasOwn(FRAME_COLORS, frame.color);
+    cardSettings.frameColor = legacyColor || isHexColor(frame.color) ? frame.color : $("frameColor").defaultValue;
+    setVal("frameColor", legacyColor ? FRAME_COLORS[frame.color] : cardSettings.frameColor);
+    cardSettings.frameFinish = Object.hasOwn(FRAME_FINISHES, frame.finish) ? frame.finish : "plain";
     // older files: "view: inspect", or a full-art card with no stats and no rules text, was the Art form
     const oldArt = frame.view === "inspect" || (frame.fullArt && stats.showCostPower === false && !((card.description || {}).raw || "").trim());
     setVal("cardForm", frame.form === "art" || (!frame.form && oldArt) ? "art" : "info");
@@ -603,7 +604,6 @@ Object.assign(window, {
   setFullArt,
   setForm,
   setSlab,
-  selectFrame,
   selectArt,
   selectSlab,
   closePopup,
@@ -618,51 +618,42 @@ Object.assign(window, {
   hideCreditsPopup,
 });
 
-// Add frames to frameSelectPopup: one row per finish, one thumbnail per colour.
-// The unit or spell shape is picked automatically from the Power/Health fields.
-const frameSelectDiv = $("frameSelectDiv");
-for (const finish in FRAME_FINISHES) {
-  const categoryTitleDividerDiv = document.createElement("div");
-  const categoryTitle = document.createElement("h2");
-  categoryTitle.textContent = FRAME_FINISHES[finish];
-  categoryTitleDividerDiv.appendChild(categoryTitle);
-  const categoryDiv = document.createElement("div");
-  categoryDiv.className = "frame-category";
-  categoryTitleDividerDiv.appendChild(categoryDiv);
-  frameSelectDiv.appendChild(categoryTitleDividerDiv);
+$("artFooterColor").addEventListener("input", (event) => {
+  cardSettings.artFooterColor = event.target.value;
+  updateResult();
+});
+$("frameColor").addEventListener("input", (event) => {
+  cardSettings.frameColor = event.target.value;
+  updateResult();
+});
 
-  for (const color in FRAME_COLORS) {
-    const choice = document.createElement("div");
-    choice.className = "frame-choice";
-    choice.dataset.frame = `${finish}_${color}`;
-    const frameImg = document.createElement("img");
-    frameImg.dataset.thumb = `${finish}_${color}`;
-    frameImg.alt = `${FRAME_FINISHES[finish]} ${FRAME_COLORS[color]}`;
-    frameImg.className = "frame-image";
-    frameImg.loading = "lazy";
-    const label = document.createElement("h3");
-    label.textContent = FRAME_COLORS[color];
-    choice.append(frameImg, label);
-    choice.addEventListener("click", () => {
-      cardSettings.frameColor = color;
+$("selectFinishButton").addEventListener("click", () => {
+  const options = $("finishOptions");
+  const settings = { ...cardSettings, frameColor: $("frameColor").value };
+  options.replaceChildren();
+  for (const [finish, label] of Object.entries(FRAME_FINISHES)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "finish-option";
+    button.setAttribute("aria-pressed", String(cardSettings.frameFinish === finish));
+
+    const preview = document.createElement("canvas");
+    preview.width = 150;
+    preview.height = 200;
+    preview.setAttribute("aria-hidden", "true");
+    button.append(preview, label);
+    button.addEventListener("click", () => {
+      cardSettings.frameColor = settings.frameColor;
       cardSettings.frameFinish = finish;
       updateResult();
-      closePopup("frameSelectPopup");
+      closePopup("finishSelectPopup");
     });
-    categoryDiv.appendChild(choice);
+
+    options.appendChild(button);
+    drawFinishPreview(preview, settings, finish);
   }
-}
-// Thumbnails follow the Full Art toggle
-function updateFrameThumbs() {
-  const prefix = $("fullArt").checked ? "unit_full_" : "unit_";
-  document.querySelectorAll(".frame-choice img[data-thumb]").forEach((img) => {
-    img.src = gameAsset(`frames/thumbs/${prefix}${img.dataset.thumb}.webp`);
-  });
-}
-function markSelectedFrame() {
-  const current = `${cardSettings.frameFinish}_${cardSettings.frameColor}`;
-  document.querySelectorAll(".frame-choice").forEach((c) => c.classList.toggle("selected", c.dataset.frame === current));
-}
+  openPopup("finishSelectPopup");
+});
 
 
 // Game art picker (cards extracted by tools/extract_assets.py)

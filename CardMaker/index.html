@@ -11,7 +11,7 @@
     <link href="../css/fonts.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <link href="cardmaker.css" rel="stylesheet">
-    <script async src="script.js" type="module"></script>
+    <script src="script.js" type="module"></script>
 </head>
 <body>
     <div class="background-img"></div>
@@ -19,6 +19,10 @@
         <div>
             <h1>Origins Card Maker</h1>
         </div>
+        <p id="localServerNotice" hidden>Open Card Maker through the <a href="http://localhost:8790/CardMaker/">local server</a> to render cards.</p>
+        <script>
+            if (location.protocol === "file:") document.getElementById("localServerNotice").hidden = false;
+        </script>
         <div class="divider-div">
             <div class="card-column">
             <!-- Below the card, when there is room for one card only (wide screens show both forms side by side):
@@ -139,7 +143,11 @@
                 </div>
                 <input type="range" id="imageZoom" name="imageZoom" min="-50" max="150" value="0" class="default-slider" style="width: 200px;" title="Image zoom (drag the card to move the image)" oninput="updateResult()">
                 <hr>
-                <button id="selectFrameButton" class="default-button" style="width: 212px;" onclick="selectFrame()">Select Frame</button>
+                <div class="frame-controls">
+                    <label for="frameColor">Frame color:</label>
+                    <input type="color" id="frameColor" class="default-input" value="#ffffff">
+                    <button id="selectFinishButton" type="button" class="default-button">Select Finish</button>
+                </div>
                 <!-- the form shown on phones (Info / Art switch below the card) -->
                 <input type="hidden" id="cardForm" name="cardForm" value="info">
                 <div style="display: flex; justify-content: space-evenly; align-items: center;">
@@ -179,12 +187,12 @@
         </div>
     </div>
 
-    <div class="default-popup" id="frameSelectPopup">
+    <div class="default-popup small-popup" id="finishSelectPopup">
         <div class="popup-head">
-            <h1>Select Frame</h1>
-            <button class="default-button close-button" onclick="closePopup('frameSelectPopup')"></button>
+            <h1>Select Finish</h1>
+            <button class="default-button close-button" onclick="closePopup('finishSelectPopup')"></button>
         </div>
-        <div class="popup-body" id="frameSelectDiv"></div>
+        <div class="popup-body finish-options" id="finishOptions"></div>
     </div>
     <div class="default-popup" id="artSelectPopup">
         <div class="popup-head">
@@ -211,10 +219,11 @@
             <label>Serial<input id="serial" class="default-input" value="000001" title="Printed sideways on the slab label" oninput="updateResult()"></label>
             <label>Grade<input id="grade" class="default-input" value="10" oninput="updateResult()"></label>
             <label>Grade label<input id="gradeLabel" class="default-input" value="Perfect" oninput="updateResult()"></label>
-            <h2>Full-art info</h2>
+            <h2>Art card details</h2>
             <label>Illustrator<input id="illustrator" class="default-input" placeholder="Your name" oninput="updateResult()"></label>
             <label>Footer<input id="footer" class="default-input" value="FAN-MADE CUSTOM CARD" oninput="updateResult()"></label>
             <label>Edition<input id="edition" class="default-input" value="Custom" title="Badge on full-art cards without stats" oninput="updateResult()"></label>
+            <label>Footer color<input type="color" id="artFooterColor" class="default-input" value="#16141a" title="Color of the footer text and rarity symbol"></label>
         </div>
     </div>
     <div class="default-popup" id="tutorialPopup">
@@ -235,7 +244,7 @@
             <p>Upload an image for the card and drag the card preview to move it. Use the slider to zoom. On the Art form, the frame break image can extend past the card edge into the surrounding space. Use a transparent image containing only the parts of the character that should appear in front of the border.</p>
             <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
             <h2>Frame:</h2>
-            <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures.</p>
+            <p>Pick a frame color in the editor, then open <b>Select Finish</b> to preview Plain, Pattern and Foil in that color.</p>
             <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side, each with its own Download button below it; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card, next to the Download button for the card shown. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text in the game's title style, and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
             <p><b>Borderless</b> switches to the game's "low profile" frame. On the Info form, the name and rules text sit on a see-through panel with adjustable opacity. On the Art form, you get a big logo and edition badge like the printed promos. Picking one of the game's alternate arts (variant 010 and up) turns Borderless on. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
