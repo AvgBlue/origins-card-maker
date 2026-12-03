@@ -387,8 +387,6 @@ hr {
 .art-tile:hover { border-color: #4fc3ff; }
 .art-tile img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; }
 .art-tile small { display: block; opacity: 0.65; font-weight: 500; }
-.keyword-choice { width: 125px; }
-.keyword-choice img { width: 64px; height: 64px; object-fit: contain; }
 .editor-div h2 {
     font: 800 0.95rem 'Montserrat', sans-serif;
     text-align: left;

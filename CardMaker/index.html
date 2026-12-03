@@ -164,10 +164,6 @@
                     <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (borderless Info form)" class="default-slider" style="width: 74px;" oninput="updateResult()">
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
-                    <button id="selectKeywordsButton" class="default-button" style="width: 174px; margin-right: 8px;" onclick="selectKeywords()">Select Keywords</button>
-                    <button class="default-button reset-button" title="Remove keywords" onclick="clearKeywords()"></button>
-                </div>
-                <div style="display: flex; justify-content: space-evenly;">
                     <h2 style="margin: 0; width: 96px; margin-right: 8px;">Background:</h2>
                     <input type="checkbox" id="transparentBg" name="transparentBg" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="updateResult()">
                     <input type="color" id="backgroundColor" name="backgroundColor" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" value="#10072b" oninput="updateResult()">
@@ -203,14 +199,6 @@
             <button class="default-button close-button" onclick="closePopup('artSelectPopup')"></button>
         </div>
         <div class="popup-body art-grid" id="artSelectDiv"></div>
-    </div>
-    <div class="default-popup" id="keywordSelectPopup">
-        <div class="popup-head">
-            <h1>Select Keywords</h1>
-            <button class="default-button close-button" onclick="closePopup('keywordSelectPopup')"></button>
-        </div>
-        <p>Click to add or remove a keyword glyph. They stack down the right edge of the card.</p>
-        <div class="popup-body" id="keywordSelectDiv" style="display: flex; flex-wrap: wrap;"></div>
     </div>
     <div class="default-popup small-popup" id="slabPopup">
         <div class="popup-head">
@@ -252,8 +240,8 @@
             <h2>Image, Foreground and Frame Break:</h2>
             <p>Upload an image for the card and drag the card preview to move it; the slider zooms it. The foreground is drawn over the image but stays inside the frame. The frame break is drawn over the frame, so the character can pop out: it should only contain the parts that should be in front of the frame (a tool like <a href="https://www.remove.bg" target="_blank" rel="noopener noreferrer">remove.bg</a> helps).</p>
             <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
-            <h2>Frame and Keywords:</h2>
-            <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures. Select Keywords adds keyword glyphs down the right edge.</p>
+            <h2>Frame:</h2>
+            <p>Select Frame picks the border colour and finish (plain, pattern or foil). These frames are rendered from the game's own frame textures.</p>
             <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side, each with its own Download button below it; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card, next to the Download button for the card shown. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text in the game's title style, and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
             <p><b>Borderless</b> switches to the game's "low profile" frame, used by its full-art variants: the art fills the whole card. On the Info form the name and rules text sit on a see-through panel, and the slider next to it sets how see-through it is; the character can also break out of the frame (Upload Frame Break). On the Art form you get the look of the printed promos: a big logo and an edition badge. Picking one of the game's alternate arts (variant 010 and up) turns it on. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>

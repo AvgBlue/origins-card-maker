@@ -44,10 +44,6 @@ export const ALIGNMENTS = {
 const GOOD_COLOR = "rgb(29,230,239)";
 const EVIL_COLOR = "rgb(239,35,29)";
 
-export const GLYPHS = [
-  "Deathtouch", "Defender", "DoubleAttack", "FirstStrike", "Move",
-  "Rebirth", "Shield", "Snipe", "Stunned", "Trample",
-];
 
 // _FrameBGColor of the frame materials (the purple behind the rules text)
 const FRAME_BG = "rgb(37,15,57)";
@@ -90,7 +86,7 @@ const L = {
   hand: { panelTop: 0.172, nameY: 0.03, nameFont: 0.111, rules: { y: -0.397, w: 1.0, h: 0.5, font: 0.108, lineEm: 1.046 } },
   // Inspect view: the card zoomed in. The art runs down to the panel (shader _ArtFade_MinMax),
   // the nameplate logo sits on that edge, the panel is empty, and the bottom border carries the
-  // credits (left) and the set symbol (right). No gem, stats, tag, glyphs or rules text.
+  // credits (left) and the set symbol (right). No gem, stats, tag or rules text.
   inspect: {
     panelTop: -0.41, nameY: -0.342, plateW: 1.227,
     credits: { x: -0.595, y: [-0.871, -0.91, -0.951], font: 0.033, color: "#16141a" },
@@ -346,7 +342,6 @@ export async function renderCard(s) {
       artView ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
       artForm ? loadImage(gameAsset(`icons/rarity_${rarity}.png`)) : null,
     ]);
-  const glyphs = await Promise.all((s.glyphs || []).map((k) => loadImage(gameAsset(`icons/glyph_${k}.png`))));
 
   const out = canvas();
   const g = out.getContext("2d");
@@ -457,14 +452,6 @@ export async function renderCard(s) {
     }
   }
 
-  // 6. keyword glyphs down the right edge
-  if (!artForm) glyphs.filter(Boolean).forEach((img, i) => {
-    const size = U(0.15);
-    const cx = X(0.56);
-    const cy = Y(0.86) + i * size * 1.15;
-    const sc = Math.min(size / img.width, size / img.height);
-    g.drawImage(img, cx - (img.width * sc) / 2, cy - (img.height * sc) / 2, img.width * sc, img.height * sc);
-  });
 
   // 7. name. Info form (with or without border): the game prints every name the same way, in
   //    the same place and size (Montserrat Black, white, soft shadow), so the title controls
