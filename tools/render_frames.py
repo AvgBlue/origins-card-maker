@@ -30,7 +30,10 @@ OUT = Path(__file__).resolve().parent.parent / "res" / "game" / "frames" / "rend
 
 SPEC_STRENGTH = 0.55  # how bright the frozen highlight band is (the only hand-tuned value)
 
+# FrameGradient rows, in order. The card maker recolours one grey frame with any colour, so only
+# the grey scheme is rendered.
 SCHEMES = ["gold", "purple", "silver", "blue", "green", "red", "brightgold", "grey"]
+RENDERED_SCHEMES = {"grey"}
 
 # type -> finish -> material copied from the game
 MATERIALS = {
@@ -190,6 +193,8 @@ def render_set(img, materials, prefix, mats, masks):
                 foil_multiply = m["f"].get("_FOIL_BLEND_MODE", 0) == 1
 
             for i, scheme in enumerate(SCHEMES):
+                if scheme not in RENDERED_SCHEMES:
+                    continue
                 ramp = gradient[i * 2]
 
                 def col(u):
@@ -216,24 +221,5 @@ def render_set(img, materials, prefix, mats, masks):
                   "overlay", ov_name if overlay is not None else None, "foil", foil is not None)
 
 
-def make_thumbs(width=220):
-    """Small previews of each frame on the card's dark base, for the frame picker."""
-    thumbs = OUT.parent / "thumbs"
-    thumbs.mkdir(exist_ok=True)
-    for prefix, mats, _ in SETS:
-        for ftype in mats:
-            shape = Image.open(OUT / f"{ftype}_{prefix}shape.png").getchannel("A")
-            base = Image.new("RGBA", shape.size, (37, 15, 57, 255))
-            base.putalpha(shape)
-            size = (width, round(width * shape.height / shape.width))
-            for finish in mats[ftype]:
-                for scheme in SCHEMES:
-                    im = base.copy()
-                    im.alpha_composite(Image.open(OUT / f"{ftype}_{prefix}{finish}_{scheme}.png").convert("RGBA"))
-                    im.resize(size, Image.LANCZOS).save(thumbs / f"{ftype}_{prefix}{finish}_{scheme}.webp", quality=85)
-    print("thumbs ->", thumbs)
-
-
 if __name__ == "__main__":
     render()
-    make_thumbs()

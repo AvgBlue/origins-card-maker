@@ -4,12 +4,13 @@
 import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, LAYOUT_NAMES } from "../scripts/render.js";
 
 
-// Stores the image sources for the card: data URLs from uploads, or game asset URLs from the art picker
+// Stores the image sources for the card: data URLs from uploads (the starting art is Dracula's
+// base image from the game, with no frame break or nameplate)
 let imagesBase64 = {
-  mainImage: gameAsset("cards/C00118_V00000_bg.webp"),        // Main image of the card
-  foregroundImage: null,                                       // Retained for older .origcard files
-  frameBreakImage: gameAsset("cards/C00118_V00000_fg.webp"),  // Drawn over the frame
-  titleImage: gameAsset("cards/C00118_V00000_name.webp"),     // Name artwork
+  mainImage: gameAsset("cards/C00118_V00000_bg.webp"),  // Main image of the card
+  foregroundImage: null,                                 // Retained for older .origcard files
+  frameBreakImage: null,                                 // Drawn over the frame
+  titleImage: null,                                      // Name artwork
 };
 
 
@@ -211,11 +212,6 @@ const clearMainImage = clearImage("mainImage");
 const clearFrameBreakImage = clearImage("frameBreakImage");
 const clearTitleImage = clearImage("titleImage");
 
-// Removes all art (image, foreground and frame break)
-function clearArt() {
-  imagesBase64.mainImage = imagesBase64.foregroundImage = imagesBase64.frameBreakImage = null;
-  updateResult();
-}
 
 
 // The game's card styles: each pairs a border with an art layout (paired by matching the frame tiers
@@ -276,12 +272,6 @@ document.addEventListener("keyup", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".default-popup").forEach((p) => closePopup(p.id));
 });
 
-async function selectArt() {
-  await loadCardsIndex();
-  renderArtGrid($("artSearch").value);
-  openPopup("artSelectPopup");
-  setTimeout(() => $("artSearch").focus(), 50);
-}
 // Card Details edits the Art form, so on computers (both forms on screen) the popup sits over the
 // Info card and leaves the Art card visible. With one card (phones, small windows) it opens centred
 // like every other popup.
@@ -680,14 +670,12 @@ Object.assign(window, {
   clearMainImage,
   clearFrameBreakImage,
   clearTitleImage,
-  clearArt,
   setLayout,
   setStyle,
   setForm,
   setSlab,
   setFrameBreak,
   resetPanelColor,
-  selectArt,
   selectSlab,
   closePopup,
   clearBackground,
@@ -741,63 +729,6 @@ $("selectFinishButton").addEventListener("click", () => {
   openPopup("finishSelectPopup");
 });
 
-
-// Game art picker (cards extracted by tools/extract_assets.py)
-let cardsIndex = null;
-async function loadCardsIndex() {
-  if (cardsIndex) return cardsIndex;
-  try {
-    cardsIndex = await (await fetch(gameAsset("cards.json"))).json();
-  } catch {
-    cardsIndex = [];
-  }
-  return cardsIndex;
-}
-
-function renderArtGrid(filter = "") {
-  const q = filter.trim().toLowerCase();
-  const list = cardsIndex.filter((c) => !q || c.name.toLowerCase().includes(q));
-  $("artSelectDiv").innerHTML = list.length
-    ? list
-        .map(
-          (c) => `<button class="art-tile" data-id="${c.id}">
-            <img loading="lazy" src="${gameAsset(`cards/${c.id}_thumb.webp`)}" alt="">
-            <span>${c.legendary ? "★ " : ""}${c.name}<small>${c.type === "spell" ? "Spell" : "Unit"} · ${c.variant === "V00000" ? "Base art" : "Variant " + c.variant.slice(-3)}</small></span>
-          </button>`
-        )
-        .join("")
-    : `<p>No game art found. Run <code>tools/extract_assets.py</code> to extract it from your install.</p>`;
-}
-
-$("artSearch").addEventListener("input", (e) => renderArtGrid(e.target.value));
-$("artSelectDiv").addEventListener("click", (e) => {
-  const tile = e.target.closest(".art-tile");
-  if (!tile) return;
-  const c = cardsIndex.find((x) => x.id === tile.dataset.id);
-  imagesBase64.mainImage = gameAsset(`cards/${c.id}_bg.webp`);
-  imagesBase64.foregroundImage = null;
-  imagesBase64.frameBreakImage = gameAsset(`cards/${c.id}_fg.webp`);
-  imagesBase64.titleImage = c.nameplate ? gameAsset(`cards/${c.id}_name.webp`) : null;
-  $("name").value = c.name;
-  $("legendary").checked = c.legendary;
-  // Spells have no Power/Health; give units some stats back if they were cleared
-  if (c.type === "spell") {
-    $("power").value = $("health").value = "";
-  } else if ($("power").value === "" && $("health").value === "") {
-    $("power").value = 2;
-    $("health").value = 2;
-  }
-  // Each of the game's art variants uses one art layout (read from its material by tools/extract_assets.py);
-  // its style follows from that (NoFrame: the Master frame, the most common pairing). Without layout
-  // data, variants from V00010 up are LowProfile, as before.
-  const layout = LAYOUT_NAMES[c.layout] ? c.layout : Number(c.variant.slice(1)) >= 10 ? "lowprofile" : "standard";
-  setStyle(styleFor(null, layout));
-  $("frameBreak").checked = !!c.frameBroken;
-  $("imageZoom").value = 0;
-  offsetX = offsetY = 0;
-  closePopup("artSelectPopup");
-  updateResult();
-});
 
 updateResult();
 

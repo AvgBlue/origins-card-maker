@@ -3,19 +3,17 @@ Extract card-maker assets from a local Origins TCG (Koin Games) Steam install.
 
 Usage (from this project folder):
     python3 -m venv .venv && .venv/bin/pip install UnityPy
-    .venv/bin/python tools/extract_assets.py [path/to/Origins TCG] [--no-art]
-    .venv/bin/python tools/extract_assets.py --nameplates   (only add missing nameplates + rarity icons)
+    .venv/bin/python tools/extract_assets.py [path/to/Origins TCG]
     .venv/bin/python tools/extract_assets.py --art-masks    (only the art layout masks)
-    .venv/bin/python tools/extract_assets.py --card-layouts (only add each card's art layout to cards.json)
 
-Writes into res/game/:
-    frames/   card shape + border masks (from the game's frame mask textures)
-    icons/    mana hex, keyword glyphs, star, Good/Evil art
-    fonts/    fonts embedded in the game
+Only what is needed to render the cards people make is extracted (no game card art except the
+starting image):
+    frames/   art layout masks + the edition badge (the border itself: tools/render_frames.py)
+    core/     mana gem, power / health icons, separator, Good / Evil tags
+    icons/    rarity symbols
+    fonts/    the name fonts loaded by css/fonts.css
     textsprites/ inline rules-text icons (<sprite name=...>) + index.json with their metrics
-    cards/    per-card art: <id>_bg.webp (all layers), <id>_fg.webp (character
-              layers only, for frame break), <id>_name.webp (stylized nameplate)
-    cards.json index of the extracted cards
+    cards/    C00118_V00000_bg.webp only: Dracula's base image, the art a new card starts with
 
 All extracted files are (c) Koin Games. They are for personal fan use.
 """
@@ -35,7 +33,6 @@ OUT = Path(__file__).resolve().parent.parent / "res" / "game"
 ART_SIZE = 1024  # art layers are 2048px in game; 1024 is plenty for a 1000px card
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
-SKIP_ART = "--no-art" in sys.argv
 install = Path(args[0]) if args else DEFAULT_INSTALL
 data_dir = next(install.rglob("Resources/Data"), None) or next(install.rglob("*_Data"), None)
 if not data_dir:
@@ -66,32 +63,12 @@ def objects(paths, types):
 
 # ---------- frames ----------
 def extract_frames():
+    """The edition badge sprite and the art masks (the border is rendered by tools/render_frames.py)."""
     out = mkdir("frames")
-    wanted = {"Frame_Minion_LowProfile": "unit", "Frame_Spell_Base_Mask": "spell"}
-    for _, o, d in objects(bundle("cardframeskinparts"), ("Texture2D",)):
-        if d.m_Name not in wanted:
-            continue
-        img = d.image.convert("RGB")
-        r, g, b = img.split()
-        bbox = r.point(lambda v: 255 if v > 128 else 0).getbbox()
-        r, g, b = (c.crop(bbox) for c in (r, g, b))
-        kind = wanted[d.m_Name]
-        # R = whole card shape, B = border ring (+ text band on units), G = inner white band
-        shape = r
-        border = ImageChops.subtract(b, g)
-        for name, ch in (("shape", shape), ("border", border)):
-            a = Image.new("L", ch.size, 255)
-            im = Image.merge("RGBA", (a, a, a, ch))
-            im.save(out / f"{kind}_{name}.png")
-        print("frame", kind, bbox)
     for _, o, d in objects(bundle("cardframeskinparts"), ("Sprite",)):
-        if d.m_Name in ("Frame_Minion_LegendaryTag_Mask", "Edition_Badge"):
+        if d.m_Name == "Edition_Badge":
             d.image.save(out / f"{d.m_Name}.png")
     extract_art_masks()
-    fx = mkdir("fx")
-    for _, o, d in objects(bundle("cardframeskinparts"), ("Texture2D",)):
-        if d.m_Name in ("FoilTex_Wavy01", "Tex-Gradient-Rainbow_01", "FrameNoise_E"):
-            d.image.convert("RGB").save(fx / f"{d.m_Name}.webp", quality=85)
 
 
 def extract_art_masks():
@@ -101,7 +78,7 @@ def extract_art_masks():
       Info form (hand):   art = R minus B, the panel (chamfered top corners) drawn over the rest
     Legendary cards (MC / SC) have their own, slightly larger masks (FrameMask_*_Legendary).
     Full-art (borderless) cards use FrameMask_*_LowProfile, whose R ends at the bottom plate.
-    The other art layouts (see LAYOUTS) get <type>_<layout>, e.g. unit_noinset, spell_ghost.
+    The card maker's other styles get <type>_<layout>, e.g. unit_ghost, spell_noframe.
     Every mask is saved as five views:
       inspect = R, info = R - B, break = G, panel = B (the info panel shape, drawn over the art on
       full-art layouts), infobreak = G - B (frame break on the Info form, never over the panel)"""
@@ -112,8 +89,8 @@ def extract_art_masks():
         # borderless (full art) cards: R stops at the bottom plate, which stays dark
         "FrameMask_Minion_LowProfile": "unit_full", "FrameMask_Spell_LowProfile": "spell_full",
     }
-    # the other art layouts (see LAYOUTS); the game has no FrameMask_Spell_Alt
-    for suffix in ("NoInset", "Ghost", "NoFrame", "Alt"):
+    # the other styles' art layouts; the game has no FrameMask_Spell_Alt
+    for suffix in ("Ghost", "NoFrame", "Alt"):
         for game, kind in (("Minion", "unit"), ("Spell", "spell")):
             if (game, suffix) != ("Spell", "Alt"):
                 wanted[f"FrameMask_{game}_{suffix}"] = f"{kind}_{suffix.lower()}"
@@ -135,57 +112,10 @@ def extract_art_masks():
     print("art masks missing:", list(wanted) or "none")
 
 
-# ---------- art layout per card ----------
-# The art material of every card variant points at one FrameMask texture, which sets how far the art
-# reaches under the border and where the info panel is. FrameMask_<Minion|Spell><suffix> -> layout:
-LAYOUTS = {"": "standard", "_Legendary": "standard", "_NoInset": "noinset", "_LowProfile": "lowprofile",
-           "_Ghost": "ghost", "_NoFrame": "noframe", "_Alt": "alt"}
-MATERIAL_RE = re.compile(r"^C(?P<id>\d{5})_[MS][A-Z]_(?P<var>V\d{5})_v1_Layer0$")
-
-
-def extract_card_layouts():
-    """Add "layout" (one of LAYOUTS) and "frameBroken" (the character pops out of the frame) to each
-    card in cards.json, read from the card's art material (_FrameArray / _cardFrame, _FrameBroken)."""
-    cards = json.loads((OUT / "cards.json").read_text())
-    by_key = {c["id"]: c for c in cards}
-    env = UnityPy.load(*[str(b) for b in bundle("cardskinparts") + bundle("generated_pack")])
-
-    def tex_name(ptr):
-        try:
-            return ptr.read().m_Name if ptr.m_PathID else None
-        except Exception:
-            return None
-
-    found = set()
-    for o in env.objects:
-        if o.type.name != "Material":
-            continue
-        try:
-            m = MATERIAL_RE.match(o.peek_name() or "")
-        except Exception:
-            continue
-        key = m and f"C{m['id']}_{m['var']}"
-        if not m or key not in by_key or key in found:
-            continue
-        mat = o.read()
-        tex = {k: tex_name(v.m_Texture) for k, v in mat.m_SavedProperties.m_TexEnvs}
-        floats = dict(mat.m_SavedProperties.m_Floats)
-        mask = tex.get("_FrameArray") or tex.get("_cardFrame") or ""
-        suffix = re.sub(r"^FrameMask_(Minion|Spell)", "", mask) if mask.startswith("FrameMask_") else None
-        if suffix not in LAYOUTS:
-            continue  # metal / unresolved shaders: leave the card as it was
-        by_key[key]["layout"] = LAYOUTS[suffix]
-        by_key[key]["frameBroken"] = bool(floats.get("_FrameBroken", floats.get("_IsFrameBroken", 0)))
-        found.add(key)
-    (OUT / "cards.json").write_text(json.dumps(cards, indent=1))
-    print(len(found), "of", len(cards), "cards got an art layout")
-
-
 # ---------- core card parts (mana gem, stat icons, separator, alignment tags) ----------
 CORE_SPRITES = {
     "CardIcon_Mana", "CardIcon_Mana_Legendary", "CardIcon_Power", "CardIcon_Health",
-    "CardIcon_Base", "CardInfo_Separator", "CardIcon_Good_Minion", "CardIcon_Evil_Minion",
-    "CardIcon_GoodEvil_Minion", "Skull_Icon", "Lightning_Icon",
+    "CardInfo_Separator", "CardIcon_Good_Minion", "CardIcon_Evil_Minion", "CardIcon_GoodEvil_Minion",
 }
 
 
@@ -197,30 +127,21 @@ def extract_core():
     print("core sprites:", len(list(out.iterdir())))
 
 
-# ---------- icons + fonts ----------
-ICON_RE = re.compile(
-    r"^(TEMP_card_mana_icon|TEMP_card_shield_icon_(green|red)|KG_App_CardInspection_Glyph_\w+"
-    r"|KG_App_SharedUI_UI_Star|KG_App_SharedUI_UI_DeckPrize_(Good|Evil)|KG_Battle_Hud_UI_ManaIcon)$"
-)
+# ---------- fonts ----------
+# only the fonts css/fonts.css loads (the name font choices)
+FONTS_USED = {"Alphakind", "HyperwaveTwo", "Philly_Sans", "TitilliumWeb-Black", "Helvetica-Condensed-Black"}
 
 
-def extract_icons_fonts():
-    icons, fonts = mkdir("icons"), mkdir("fonts")
+def extract_fonts():
+    fonts = mkdir("fonts")
     files = [data_dir / n for n in ("resources.assets", "sharedassets0.assets", "sharedassets2.assets")]
-    for _, o, d in objects(files, ("Sprite", "Font")):
-        if o.type.name == "Font":
-            raw = bytes(d.m_FontData or b"")
-            if raw and not d.m_Name.startswith("DEV_"):
-                ext = "otf" if raw[:4] == b"OTTO" else "ttf"
-                (fonts / f"{d.m_Name.replace('Font_', '')}.{ext}").write_bytes(raw)
-        elif ICON_RE.match(d.m_Name):
-            name = (
-                d.m_Name.replace("KG_App_CardInspection_Glyph_", "glyph_")
-                .replace("KG_App_SharedUI_UI_", "")
-                .replace("TEMP_card_", "")
-            )
-            d.image.save(icons / f"{name}.png")
-    print("icons:", len(list(icons.iterdir())), "fonts:", [f.name for f in fonts.iterdir()])
+    for _, o, d in objects(files, ("Font",)):
+        raw = bytes(d.m_FontData or b"")
+        name = d.m_Name.replace("Font_", "")
+        if raw and name in FONTS_USED:
+            ext = "otf" if raw[:4] == b"OTTO" else "ttf"
+            (fonts / f"{name}.{ext}").write_bytes(raw)
+    print("fonts:", [f.name for f in fonts.iterdir()])
 
 
 def extract_rarity_icons():
@@ -341,7 +262,7 @@ def extract_text_sprites():
     print("text sprites:", ", ".join(index))
 
 
-# ---------- card art ----------
+# ---------- the starting art ----------
 CARD_RE = re.compile(r"^(?P<name>.+)_(?P<id>C\d{5})_(?P<kind>[MS][A-Z])_(?P<var>V\d{5})_ArrayPreset$")
 
 
@@ -368,123 +289,41 @@ def decode_layers(env, arr):
     return layers
 
 
-# Nameplates (<Card_Name>_Nameplate) are not always in the same bundle as the card's art: many
-# live in the generated_pack* bundles. Index them across all bundles once, by card name.
-NAMEPLATE_BUNDLES = ("cardskinparts", "generated")
-_nameplates = None
-_envs = {}
+DEFAULT_ART = "C00118_V00000"  # Dracula, base art
 
 
-def all_nameplates():
-    global _nameplates
-    if _nameplates is None:
-        _nameplates = {}
-        for b in [b for pre in NAMEPLATE_BUNDLES for b in bundle(pre)]:
-            env = _envs.setdefault(b, UnityPy.load(str(b)))
-            for o in env.objects:
-                if o.type.name != "Texture2D":
-                    continue
-                try:
-                    n = o.peek_name()
-                except Exception:
-                    continue
-                if n.endswith("_Nameplate"):
-                    _nameplates.setdefault(n[: -len("_Nameplate")], o)  # first found wins (cardskinparts first)
-    return _nameplates
-
-
-def extract_missing_nameplates():
-    """Fill in <id>_name.webp for cards in cards.json that have none, without re-extracting art."""
+def extract_default_art():
+    """The art a new card starts with: Dracula's base image (all layers flattened), and nothing else."""
     out = mkdir("cards")
-    cards = json.loads((OUT / "cards.json").read_text())
-    found = 0
-    for c in cards:
-        if c.get("nameplate"):
-            continue
-        np = all_nameplates().get(c["name"].replace(" ", "_"))
-        if np:
-            np.read().image.save(out / f"{c['id']}_name.webp", quality=90)
-            c["nameplate"] = True
-            found += 1
-            print("nameplate", c["id"], c["name"])
-    (OUT / "cards.json").write_text(json.dumps(cards, indent=1))
-    print(found, "nameplates added;", sum(not c.get("nameplate") for c in cards), "cards still without one")
-
-
-def extract_cards():
-    out = mkdir("cards")
-    index = {}
     for b in bundle("cardskinparts"):
         env = UnityPy.load(str(b))
-        nameplates = {}
-        for o in env.objects:
-            if o.type.name == "Texture2D":
-                try:
-                    n = o.peek_name()
-                except Exception:
-                    n = ""
-                if n.endswith("_Nameplate"):
-                    nameplates[n[: -len("_Nameplate")]] = o
         for o in env.objects:
             if o.type.name != "Texture2DArray":
                 continue
-            arr = o.read()
-            m = CARD_RE.match(arr.m_Name)
-            if not m:
-                continue
-            key = f"{m['id']}_{m['var']}"
-            if key in index:
-                continue
             try:
-                layers = decode_layers(env, arr)
-            except Exception as e:
-                print("skip", arr.m_Name, e)
+                name = o.peek_name()
+            except Exception:
                 continue
+            m = CARD_RE.match(name or "")
+            if not m or f"{m['id']}_{m['var']}" != DEFAULT_ART:
+                continue
+            layers = decode_layers(env, o.read())
             full = Image.new("RGBA", layers[0].size)
             for l in layers:
                 full.alpha_composite(l)
-            fg = Image.new("RGBA", layers[0].size)
-            for l in layers[1:]:
-                fg.alpha_composite(l)
-            full.convert("RGB").save(out / f"{key}_bg.webp", quality=85)
-            fg.save(out / f"{key}_fg.webp", quality=85)
-            thumb = full.convert("RGB").resize((256, 256), Image.LANCZOS)
-            thumb.save(out / f"{key}_thumb.webp", quality=75)
-            entry = {
-                "id": key,
-                "name": m["name"].replace("_", " "),
-                "card": m["id"],
-                "variant": m["var"],
-                "type": "spell" if m["kind"][0] == "S" else "unit",
-                "legendary": m["kind"][1] == "C",
-            }
-            np = nameplates.get(m["name"]) or all_nameplates().get(m["name"])
-            if np:
-                np.read().image.save(out / f"{key}_name.webp", quality=90)
-                entry["nameplate"] = True
-            index[key] = entry
-            print("card", key, entry["name"])
-    cards = sorted(index.values(), key=lambda c: (c["name"], c["variant"]))
-    (OUT / "cards.json").write_text(json.dumps(cards, indent=1))
-    print(len(cards), "cards")
+            full.convert("RGB").save(out / f"{DEFAULT_ART}_bg.webp", quality=85)
+            print("starting art", DEFAULT_ART)
+            return
+    print("starting art not found:", DEFAULT_ART)
 
 
 if __name__ == "__main__":
-    if "--nameplates" in sys.argv:  # only add what an earlier extraction missed
-        extract_missing_nameplates()
-        extract_rarity_icons()
-        sys.exit()
     if "--art-masks" in sys.argv:  # only the art window masks
         extract_art_masks()
         sys.exit()
-    if "--card-layouts" in sys.argv:  # only each card's art layout
-        extract_card_layouts()
-        sys.exit()
     extract_frames()
     extract_core()
-    extract_icons_fonts()
+    extract_fonts()
     extract_rarity_icons()
     extract_text_sprites()
-    if not SKIP_ART:
-        extract_cards()
-        extract_card_layouts()
+    extract_default_art()

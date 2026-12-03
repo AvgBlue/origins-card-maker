@@ -150,10 +150,6 @@
                     <input type="file" id="frameBreakImage" name="frameBreakImage" accept="image/*" style="display: none;" onchange="frameBreakImageChange(event)">
                     <button class="default-button reset-button" title="Remove frame break" onclick="clearFrameBreakImage()"></button>
                 </div>
-                <div style="display: flex; justify-content: space-evenly;">
-                    <button id="selectArtButton" class="default-button" style="width: 174px; margin-right: 8px;" onclick="selectArt()">Pick Game Art</button>
-                    <button class="default-button reset-button" title="Remove all art" onclick="clearArt()"></button>
-                </div>
                 <input type="range" id="imageZoom" name="imageZoom" min="-50" max="150" value="0" class="default-slider" style="width: 200px;" title="Image zoom (drag the card to move the image)" oninput="updateResult()">
                 <hr>
                 <div class="frame-controls">
@@ -224,14 +220,6 @@
         </div>
         <div class="popup-body finish-options" id="finishOptions"></div>
     </div>
-    <div class="default-popup" id="artSelectPopup">
-        <div class="popup-head">
-            <h1>Pick Game Art</h1>
-            <input type="search" id="artSearch" class="default-input" placeholder="Search cards…" style="flex: 1; max-width: 300px; margin: 0 10px;">
-            <button class="default-button close-button" onclick="closePopup('artSelectPopup')"></button>
-        </div>
-        <div class="popup-body art-grid" id="artSelectDiv"></div>
-    </div>
     <div class="default-popup" id="slabPopup">
         <div class="popup-head">
             <h1>Card Details</h1>
@@ -277,11 +265,10 @@
             <p>Choose the Good, Evil or Good &amp; Evil tag under the name, or no tag. Legendary gives the card the winged gold mana gem.</p>
             <h2>Image and Frame Break:</h2>
             <p>Upload an image for the card and drag the card preview to move it. Use the slider to zoom. On the Art form, the frame break image can extend past the card edge into the surrounding space. Use a transparent image containing only the parts of the character that should appear in front of the border.</p>
-            <p><b>Pick Game Art</b> loads any card art from the game, already split into the image and the frame break.</p>
             <h2>Frame:</h2>
             <p>Pick a frame color in the editor, then open <b>Select Finish</b> to preview Plain, Pattern and Foil in that color.</p>
             <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side, each with its own Download button below it; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card, next to the Download button for the card shown. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text in the game's title style, and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
-            <p><b>Style</b> picks one of the game's card styles: a border paired with how far the art reaches under it. <b>Standard</b> is the normal card: the art in the top window and a solid panel. <b>LowProfile</b> fills the card down to the bottom plate inside the thin border. <b>Ghost</b> fills the whole card with only a thin line for the plate. <b>NoFrame</b> covers the entire card shape, on the normal border or (<b>NoFrame Thin</b>) the thin one. <b>Alt</b> is a full window with a small panel strip. On the Info form every style except Standard puts the text on a see-through panel with adjustable opacity; on the Art form you get the big logo and, unless turned off in Edit, the edition badge, like the printed promos. The <b>Frame break</b> switch under the Info card (or below the card while it shows Info) also lets the character break out of the frame on the Info form (never over the text panel). Picking one of the game's alternate arts sets the style that variant uses. A square image of the full character works best.</p>
+            <p><b>Style</b> picks one of the game's card styles: a border paired with how far the art reaches under it. <b>Standard</b> is the normal card: the art in the top window and a solid panel. <b>LowProfile</b> fills the card down to the bottom plate inside the thin border. <b>Ghost</b> fills the whole card with only a thin line for the plate. <b>NoFrame</b> covers the entire card shape, on the normal border or (<b>NoFrame Thin</b>) the thin one. <b>Alt</b> is a full window with a small panel strip. On the Info form every style except Standard puts the text on a see-through panel with adjustable opacity; on the Art form you get the big logo and, unless turned off in Edit, the edition badge, like the printed promos. The <b>Frame break</b> switch under the Info card (or below the card while it shows Info) also lets the character break out of the frame on the Info form (never over the text panel). A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency. Turn on the Slab switch under the Art card (or next to the Info / Art switch) to show the Art form in the game's graded slab (the Info form never goes in the slab), rendered from the slab model in the game files. The Edit button next to that switch picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
             <h2>Import and Export:</h2>
