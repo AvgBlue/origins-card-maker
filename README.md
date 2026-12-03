@@ -20,7 +20,7 @@ Open `CardMaker/index.html` through a local web server: run `python3 tools/serve
 - Export / import `.origcard` files (zip with card.json + images), download as PNG
 
 ## Game assets
-`res/game/` is generated from your local Steam install:
+`res/game/` holds only the game files needed to render a card (about 5 MB: art masks, grey frame layers, icons, fonts, rules-text icons, the slab and the starting image). It is included in the repo, so the card maker works as soon as it is served. To rebuild it from your local Steam install:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install UnityPy numpy texture2ddecoder

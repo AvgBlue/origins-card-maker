@@ -1,0 +1,146 @@
+{
+ "health": {
+  "file": "health.png",
+  "sheet": "CardTextSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": 0.0,
+  "by": 0.9952,
+  "adv": 1.1646
+ },
+ "power": {
+  "file": "power.png",
+  "sheet": "CardTextSprites",
+  "w": 1.1616,
+  "h": 1.1616,
+  "bx": -0.0908,
+  "by": 0.9075,
+  "adv": 0.8168
+ },
+ "mana": {
+  "file": "mana.png",
+  "sheet": "CardTextSprites",
+  "w": 0.968,
+  "h": 0.968,
+  "bx": -0.0302,
+  "by": 0.7562,
+  "adv": 0.8772
+ },
+ "stun": {
+  "file": "Stun.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": 0.0,
+  "by": 0.9952,
+  "adv": 1.2705
+ },
+ "stunned": {
+  "file": "Stunned.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": 0.0,
+  "by": 0.9952,
+  "adv": 1.2705
+ },
+ "firststrike": {
+  "file": "FirstStrike.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": 0.0,
+  "by": 0.9952,
+  "adv": 1.1646
+ },
+ "snipe": {
+  "file": "Snipe.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": 0.0,
+  "by": 0.9952,
+  "adv": 1.1646
+ },
+ "rebirth": {
+  "file": "Rebirth.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": 0.0,
+  "by": 1.0376,
+  "adv": 1.1646
+ },
+ "trample": {
+  "file": "Trample.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 2.209,
+  "h": 2.209,
+  "bx": 0.0,
+  "by": 1.6222,
+  "adv": 1.8983
+ },
+ "doublestrike": {
+  "file": "DoubleStrike.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": 0.0,
+  "by": 0.9952,
+  "adv": 1.1646
+ },
+ "doubleattack": {
+  "file": "DoubleAttack.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": 0.0,
+  "by": 0.9952,
+  "adv": 1.1646
+ },
+ "move": {
+  "file": "Move.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 2.0328,
+  "h": 2.0328,
+  "bx": -0.127,
+  "by": 1.4928,
+  "adv": 1.7469
+ },
+ "canmove": {
+  "file": "CanMove.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 2.0328,
+  "h": 2.0328,
+  "bx": -0.127,
+  "by": 1.4928,
+  "adv": 1.7469
+ },
+ "defender": {
+  "file": "Defender.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.694,
+  "h": 1.694,
+  "bx": 0.0,
+  "by": 1.244,
+  "adv": 1.4558
+ },
+ "shield": {
+  "file": "Shield.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 1.3552,
+  "h": 1.3552,
+  "bx": -0.0847,
+  "by": 0.9952,
+  "adv": 1.1646
+ },
+ "deathtouch": {
+  "file": "Deathtouch.png",
+  "sheet": "KeywordGlyphSprites",
+  "w": 2.3038,
+  "h": 2.3038,
+  "bx": 0.072,
+  "by": 1.5119,
+  "adv": 1.9799
+ }
+}
