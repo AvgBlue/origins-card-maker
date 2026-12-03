@@ -303,23 +303,67 @@ async function drawRules(g, text, outline = false, R = L.rules) {
   g.letterSpacing = "0px";
 }
 
-// Remap the grayscale finish around the chosen color. Use each channel's
-// intensity so the foil layer keeps its iridescent highlights.
-function tintFrame(frame, color, width = frame.width, height = frame.height) {
+// Recolour the grey frame finish around the chosen colour. The frame's own body brightness (the
+// median of its opaque pixels) becomes the chosen colour; brighter detail goes toward white and
+// darker detail toward black, scaled by FINISH_STRENGTH (1 would be the grey frame's own contrast;
+// 2 makes the pattern lines and foil clearly visible on any colour). Each channel is mapped on its own,
+// so the foil keeps its iridescent highlights.
+const FINISH_STRENGTH = 2;
+// The thin outline (stroke) on custom colours: a darker version of the frame colour, 80% see-through
+// (over the card's own base).
+const STROKE_DARKEN = 0.6; // outline brightness compared to the frame colour
+const STROKE_ALPHA = 0.2;  // 20% opaque = 80% transparent
+// Tinting reads and writes every pixel of the full-size frame, so the last few results are kept
+// (keyed by frame image, colour and size): re-renders for other edits reuse them.
+const tintCache = new Map();
+function tintFrame(frame, color, stroke, width = frame.width, height = frame.height) {
+  const key = `${frame.src}|${color}|${stroke ? 1 : 0}|${width}x${height}`;
+  if (!tintCache.has(key)) {
+    tintCache.set(key, tintFramePixels(frame, color, stroke, width, height));
+    if (tintCache.size > 8) tintCache.delete(tintCache.keys().next().value);
+  }
+  return tintCache.get(key);
+}
+function tintFramePixels(frame, color, stroke, width, height) {
   const tinted = canvas(width, height);
   const ctx = tinted.getContext("2d");
   ctx.drawImage(frame, 0, 0, width, height);
   const pixels = ctx.getImageData(0, 0, tinted.width, tinted.height);
+  const data = pixels.data;
+  // the stroke mask (alpha = how much of each pixel is outline), at the same size
+  let strokeData = null;
+  if (stroke) {
+    const sc = canvas(width, height).getContext("2d");
+    sc.drawImage(stroke, 0, 0, width, height);
+    strokeData = sc.getImageData(0, 0, width, height).data;
+  }
+  // body brightness: median grey level of the opaque pixels
+  const hist = new Uint32Array(256);
+  let count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 200) continue;
+    hist[Math.round((data[i] + data[i + 1] + data[i + 2]) / 3)]++;
+    count++;
+  }
+  let ref = 255;
+  for (let v = 0, seen = 0; v < 256; v++) {
+    seen += hist[v];
+    if (seen * 2 >= count) { ref = v; break; }
+  }
+  ref /= 255;
   const rgb = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16));
-  for (let i = 0; i < pixels.data.length; i += 4) {
-    if (pixels.data[i + 3] === 0) continue;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue;
+    // 1 = outline: darker frame colour (boosted so its soft edge against the body leaves no seam)
+    const k = strokeData ? Math.min(1, (strokeData[i + 3] / 255) * 4) : 0;
     for (let channel = 0; channel < 3; channel++) {
-      const shade = pixels.data[i + channel] / 255;
+      const grey = data[i + channel];
+      const d = (grey / 255 - ref) * FINISH_STRENGTH;
       const base = rgb[channel];
-      pixels.data[i + channel] = shade < 0.5
-        ? base * (0.55 + 0.9 * shade)
-        : base + (255 - base) * (shade - 0.5) * 0.3;
+      const recoloured = d > 0 ? base + (255 - base) * Math.min(1, d) : base * Math.max(0, 1 + d);
+      data[i + channel] = recoloured * (1 - k) + base * STROKE_DARKEN * k;
     }
+    data[i + 3] *= 1 - k * (1 - STROKE_ALPHA);
   }
   ctx.putImageData(pixels, 0, 0);
   return tinted;
@@ -330,21 +374,37 @@ function loadFrameImage(prefix, finish, color) {
   return loadImage(gameAsset(`frames/rendered/${prefix}${finish}_${scheme}.png`));
 }
 
-export async function drawFinishPreview(target, { type, fullArt, form, frameColor }, finish) {
-  const prefix = `${type}${fullArt ? "_full" : ""}_`;
-  const [shape, frame] = await Promise.all([
+// A card is two independent choices: the border (normal, or the thin "low profile" one) and the art
+// layout, i.e. the game's art mask: how far the art reaches under the border and where the info
+// panel sits. Older cards only had "fullArt", which meant thin border + low-profile layout.
+export const BORDERS = { normal: "Normal", thin: "Thin" };
+export const LAYOUT_NAMES = {
+  standard: "Standard", noinset: "NoInset", lowprofile: "LowProfile", ghost: "Ghost", noframe: "NoFrame", alt: "Alt",
+};
+export function cardStyle(s) {
+  const thin = Object.hasOwn(BORDERS, s.border) ? s.border === "thin" : !!s.fullArt;
+  const layout = Object.hasOwn(LAYOUT_NAMES, s.layout) ? s.layout : s.fullArt ? "lowprofile" : "standard";
+  return { thin, layout };
+}
+
+export async function drawFinishPreview(target, { type, form, frameColor, ...style }, finish) {
+  const { thin } = cardStyle(style);
+  const prefix = `${type}${thin ? "_full" : ""}_`;
+  const [shape, frame, stroke] = await Promise.all([
     loadImage(gameAsset(`frames/rendered/${prefix}shape.png`)),
     loadFrameImage(prefix, finish, frameColor),
+    loadImage(gameAsset(`frames/rendered/${prefix}stroke.png`)),
   ]);
   if (!shape || !frame) return;
   const { width, height } = target;
   const ctx = target.getContext("2d");
   ctx.drawImage(shape, 0, 0, width, height);
   ctx.globalCompositeOperation = "source-in";
-  ctx.fillStyle = fullArt && form === "art" ? frameColor : FRAME_BG;
+  ctx.fillStyle = thin && form === "art" ? frameColor : FRAME_BG;
   ctx.fillRect(0, 0, width, height);
   ctx.globalCompositeOperation = "source-over";
-  ctx.drawImage(tintFrame(frame, frameColor, width, height), 0, 0, width, height);
+  const layer = isHexColor(frameColor) ? tintFrame(frame, frameColor, stroke, width, height) : frame;
+  ctx.drawImage(layer, 0, 0, width, height);
 }
 
 // ---------- the card ----------
@@ -353,34 +413,43 @@ export async function renderCard(s) {
   const customColor = isHexColor(s.frameColor) ? s.frameColor : null;
   const finish = Object.hasOwn(FRAME_FINISHES, s.frameFinish) ? s.frameFinish : "plain";
   const align = ALIGNMENTS[s.alignment] || ALIGNMENTS.none;
-  const full = !!s.fullArt;
+  const { thin, layout } = cardStyle(s);
   const F = (p) => gameAsset("frames/rendered/" + p);
-  const FT = full ? `${type}_full_` : `${type}_`;
-  const maskType = `${type}${full ? "_full" : s.legendary ? "_legendary" : ""}`;
+  const FT = thin ? `${type}_full_` : `${type}_`;
+  // art mask files: <type>[_legendary | _full | _<layout>]_<view>_artmask.png (_full = LowProfile;
+  // the game has no Spell Alt mask, so it falls back to LowProfile)
+  const maskType = `${type}${
+    layout === "standard" ? (s.legendary && !thin ? "_legendary" : "")
+    : layout === "lowprofile" || (layout === "alt" && type === "spell") ? "_full"
+    : "_" + layout}`;
+  const maskFile = (view) => gameAsset(`frames/${maskType}_${view}_artmask.png`);
+  const standard = layout === "standard";
   // Four forms, as in the game: every frame skin has an Info view (rules box, stats) and an Art
-  // view (nameplate logo, credits, rarity icon), and the skin itself is bordered or borderless.
-  //   info + border = hand    info + borderless = full
-  //   art + border  = inspect art + borderless  = artView (printed promo look)
+  // view (nameplate logo, credits, rarity icon), and the border is normal or thin.
+  //   info + normal = hand    info + thin = full
+  //   art + normal  = inspect art + thin  = artView (printed promo look)
   const artForm = s.form === "art";
-  const artView = full && artForm;
-  const inspect = !full && artForm;
-  const hand = !full && !artForm;
+  const artView = thin && artForm;
+  const inspect = !thin && artForm;
+  const hand = !thin && !artForm;
   const stats = s.showStats && !artForm;
-  const showFrame = !full || stats || (artView && !!customColor);
+  const showFrame = !thin || stats || (artView && !!customColor);
+  const breakView = artForm ? "break" : s.frameBreak ? "infobreak" : null; // frame break: Art form, or Info if asked
   const C = (p) => gameAsset("core/" + p + ".png");
 
   const rarity = RARITIES[s.rarity] ? s.rarity : s.legendary ? "legendary" : "common";
-  const [shape, artMask, inspectMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype, editionBadge, rarityIcon, breakMask] =
+  const [shape, artMask, inspectMask, panelMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, band, separator, subtype, editionBadge, rarityIcon, breakMask, strokeMask] =
     await Promise.all([
       loadImage(F(`${FT}shape.png`)),
       loadImage(F(`${FT}artmask.png`)),
-      inspect || hand || artView
-        ? loadImage(gameAsset(`frames/${maskType}_${hand ? "info" : "inspect"}_artmask.png`))
-        : null,
+      // standard Info form: the window minus the panel (the panel is the card base); every other
+      // case: the whole window (R), with the panel mask drawn over it on the Info form
+      loadImage(maskFile(standard && !artForm ? "info" : "inspect")),
+      !standard && !artForm ? loadImage(maskFile("panel")) : null,
       showFrame ? loadFrameImage(FT, finish, s.frameColor) : null,
       loadImage(s.mainImage),
       loadImage(s.foregroundImage),
-      artForm ? loadImage(s.frameBreakImage) : null,
+      breakView ? loadImage(s.frameBreakImage) : null,
       loadImage(s.titleImage),
       loadImage(C(s.legendary ? "CardIcon_Mana_Legendary" : "CardIcon_Mana")),
       loadImage(C("CardIcon_Power")),
@@ -388,9 +457,10 @@ export async function renderCard(s) {
       loadImage(C("CardIcon_Base")),
       loadImage(C("CardInfo_Separator")),
       align.sprite ? loadImage(C(align.sprite)) : null,
-      artView ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
+      artForm && s.showEdition !== false && s.edition ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
       artForm ? loadImage(gameAsset(`icons/rarity_${rarity}.png`)) : null,
-      artForm && s.frameBreakImage ? loadImage(gameAsset(`frames/${maskType}_break_artmask.png`)) : null,
+      breakView && s.frameBreakImage ? loadImage(maskFile(breakView)) : null,
+      showFrame && customColor ? loadImage(F(`${FT}stroke.png`)) : null,
     ]);
 
   const out = canvas();
@@ -407,32 +477,28 @@ export async function renderCard(s) {
   // 1. card-shaped base in the frame's background colour
   g.drawImage(shape, OX, OX, QUAD_W, QUAD_H);
   g.globalCompositeOperation = "source-in";
-  g.fillStyle = artView ? customColor || L.artView.borderColor : s.panelColor || FRAME_BG;
+  // thin border: the margin around the art window is the frame colour on both forms, so the Info
+  // card's border matches the Art card's (normal border: the dark panel colour, as in the game)
+  g.fillStyle = artView ? customColor || L.artView.borderColor
+    : thin && customColor ? customColor : s.panelColor || FRAME_BG;
   g.fillRect(0, 0, CARD_W, CARD_H);
   g.globalCompositeOperation = "source-over";
-  const frameLayer = frame && customColor ? tintFrame(frame, customColor) : frame;
-  // The low-profile Art frame sits behind its artwork and the player credits.
-  if (artView && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
+  const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask) : frame;
+  // The thin (low-profile) frame sits behind the artwork on both forms, so the art covers it where
+  // the style's window reaches (Ghost, NoFrame) and both forms show the same border.
+  if (thin && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
 
   // 2. art, clipped to the art window and faded out above the info panel
   //    (full art: no fade, a translucent info square behind the text instead)
   let artRect = null;
   // NO-ART-FADE: was L.artFadeTop (top of the fade); now the hard cut line, so the frame break is cut where the art ends
-  const panelTop = full ? -1 + L.info.h : inspect ? L.inspect.panelTop : L.hand.panelTop;
+  const panelTop = thin ? -1 + L.info.h : inspect ? L.inspect.panelTop : L.hand.panelTop;
   {
     const art = canvas();
     const ag = art.getContext("2d");
     if (bg) artRect = drawCover(ag, bg, s.zoom, s.offsetX, s.offsetY);
     // foreground: extra art drawn over the main image, still inside the frame
     if (fgUnder && artRect) ag.drawImage(fgUnder, artRect.x, artRect.y, artRect.w, artRect.h);
-    if (full && !artForm && s.infoPanel !== false) {
-      ag.globalAlpha = s.panelOpacity ?? L.info.opacity;
-      ag.fillStyle = s.panelColor || FRAME_BG;
-      ag.beginPath();
-      ag.roundRect(X(-L.info.w), Y(panelTop), U(2 * L.info.w), U(L.info.h) + OX, U(L.info.r));
-      ag.fill();
-      ag.globalAlpha = 1;
-    }
     ag.globalCompositeOperation = "destination-in";
     // ArtView: the LowProfile window (R), which stops at the dark bottom plate; if the mask
     // isn't extracted, the art fills the card shape inside a thin border
@@ -445,7 +511,21 @@ export async function renderCard(s) {
       // (R). Info form: card interior minus the info panel (R - B, panel with chamfered corners).
       ag.drawImage(inspectMask, OX + (QUAD_W - QUAD_H) / 2, OX, QUAD_H, QUAD_H);
     } else ag.drawImage(artMask, OX, OX, QUAD_W, QUAD_H);
-    if (!full && !inspectMask && bg && s.infoPanel !== false) {
+    // Info form of the full-art layouts: the game's info panel shape over the art, as see-through as
+    // the slider says (from the panel mask, so it is the game's shape for every layout)
+    if (panelMask && s.infoPanel !== false) {
+      const panel = canvas();
+      const pg2 = panel.getContext("2d");
+      pg2.drawImage(panelMask, OX + (QUAD_W - QUAD_H) / 2, OX, QUAD_H, QUAD_H);
+      pg2.globalCompositeOperation = "source-in";
+      pg2.fillStyle = s.panelColor || FRAME_BG;
+      pg2.fillRect(0, 0, CARD_W, CARD_H);
+      ag.globalCompositeOperation = "source-over";
+      ag.globalAlpha = s.panelOpacity ?? L.info.opacity;
+      ag.drawImage(panel, 0, 0);
+      ag.globalAlpha = 1;
+    }
+    if (standard && !inspectMask && bg && s.infoPanel !== false) {
       /* NO-ART-FADE: the gradient fade, replaced by a hard cut at the panel top
       const fade = ag.createLinearGradient(0, Y(L.artFadeTop), 0, Y(L.artFadeBottom));
       fade.addColorStop(0, "rgba(0,0,0,1)");
@@ -459,7 +539,7 @@ export async function renderCard(s) {
   }
 
   // 3. border
-  if (!artView && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
+  if (!thin && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
 
   // 4. mana gem: on top of the border on the Info form
   if (stats) {
@@ -471,7 +551,8 @@ export async function renderCard(s) {
     outlined(g, String(s.cost ?? ""), X(L.mana.x), Y(L.mana.y) + U(0.008), "#fff", "#1a0b2b", U(0.022));
   }
 
-  // 5. Art form only: the character can extend into the canvas padding.
+  // 5. Frame break: the character can extend into the canvas padding (Art form; on the Info form
+  //    only if asked, and then never over the info panel).
   if (fg) {
     const pop = canvas();
     const pg = pop.getContext("2d");
@@ -529,26 +610,28 @@ export async function renderCard(s) {
     }
   }
 
-  // 8. separator, or the Good/Evil tag that sits on it (not in ArtView)
+  // 8a. edition badge (the game's SPR_Edition pill) on the Art card, every style, unless turned off
+  if (editionBadge) {
+    const e = L.artView.edition;
+    const pill = canvas(U(e.w), U(e.h));
+    const pg = pill.getContext("2d");
+    pg.drawImage(editionBadge, 0, 0, pill.width, pill.height);
+    pg.globalCompositeOperation = "source-in";
+    pg.fillStyle = "rgba(24,22,30,0.92)";
+    pg.fillRect(0, 0, pill.width, pill.height);
+    g.drawImage(pill, X(0) - pill.width / 2, Y(e.y) - pill.height / 2);
+    g.font = `800 ${U(e.font)}px Montserrat, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#fff";
+    g.letterSpacing = `${U(0.006)}px`;
+    g.fillText(s.edition.toUpperCase(), X(0), Y(e.y) + U(0.003));
+    g.letterSpacing = "0px";
+  }
+
+  // 8b. separator, or the Good/Evil tag that sits on it (not in ArtView)
   if (artView) {
-    // edition badge + card info block, as on the printed full-art promos
-    if (s.edition) {
-      const e = L.artView.edition;
-      const pill = canvas(U(e.w), U(e.h));
-      const pg = pill.getContext("2d");
-      if (editionBadge) pg.drawImage(editionBadge, 0, 0, pill.width, pill.height);
-      pg.globalCompositeOperation = "source-in";
-      pg.fillStyle = "rgba(24,22,30,0.92)";
-      pg.fillRect(0, 0, pill.width, pill.height);
-      g.drawImage(pill, X(0) - pill.width / 2, Y(e.y) - pill.height / 2);
-      g.font = `800 ${U(e.font)}px Montserrat, sans-serif`;
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillStyle = "#fff";
-      g.letterSpacing = `${U(0.006)}px`;
-      g.fillText(s.edition.toUpperCase(), X(0), Y(e.y) + U(0.003));
-      g.letterSpacing = "0px";
-    }
+    // card info block, as on the printed full-art promos
     const ci = L.artView.cardInfo;
     const lines = [
       (s.setLine || "").toUpperCase(),
@@ -592,13 +675,13 @@ export async function renderCard(s) {
 
   // 9. rules text
   if (!artForm)
-    await drawRules(g, s.description || "", full && (s.panelOpacity ?? 0) < 0.6, hand ? L.hand.rules : L.rules);
+    await drawRules(g, s.description || "", !standard && (s.panelOpacity ?? 0) < 0.6, hand ? L.hand.rules : L.rules);
 
   // 10. stats (the mana gem is drawn earlier, under the frame break)
   if (stats) {
     if (type === "unit") {
-      // the bordered Info card (hand view) has no stat band: the numbers sit on the dark panel
-      if (!hand) place(g, band, L.statBand.x, L.statBand.y, L.statBand.w, L.statBand.h);
+      // no stat band (the purple CardIcon_Base block) on either border: the numbers sit straight on
+      // the panel or the art, with their own dark outline
       place(g, power, L.power.icon.x, L.power.icon.y, L.power.icon.w, L.power.icon.h);
       place(g, health, L.health.icon.x, L.health.icon.y, L.health.icon.w, L.health.icon.h);
       g.font = `700 ${U(L.power.font)}px Montserrat, sans-serif`;

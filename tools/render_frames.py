@@ -14,7 +14,8 @@ at the card's resting pose so they can be stacked as still image layers.
 
 Usage:
     .venv/bin/python tools/render_frames.py [path/to/Origins TCG]
-Output: res/game/frames/rendered/<type>_[full_]<finish>_<scheme>.png and <type>_[full_]artmask.png
+Output: res/game/frames/rendered/<type>_[full_]<finish>_<scheme>.png, <type>_[full_]artmask.png,
+        <type>_[full_]shape.png and <type>_[full_]stroke.png (the outer outline only)
 """
 import math
 import sys
@@ -154,7 +155,9 @@ def render_set(img, materials, prefix, mats, masks):
         h, w = r.shape
 
         white = np.full((h, w, 3), 255, np.uint8)
-        for name, m_ in (("artmask", np.clip(r - b, 0, 1)), ("shape", r)):
+        # stroke = the thin outer outline (B - G), outside the border itself; the card maker keeps it
+        # a see-through neutral grey instead of recolouring it with a custom frame colour
+        for name, m_ in (("artmask", np.clip(r - b, 0, 1)), ("shape", r), ("stroke", np.clip(b - g, 0, 1))):
             Image.fromarray(np.dstack([white, (m_ * 255).astype(np.uint8)])).save(OUT / f"{ftype}_{prefix}{name}.png")
 
         for finish, mat_ref in finishes.items():

@@ -43,6 +43,13 @@
                     </label>
                     <button type="button" class="default-button slab-edit" title="The slab's label: style, card name, tier, set, serial and grade" onclick="selectSlab()">Edit</button>
                 </div>
+                <!-- the Info form's Frame break switch (shown while the Info form is the card shown) -->
+                <div class="break-group">
+                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the Info form too (it never covers the text panel)">
+                        <span class="form-switch-label">Frame break</span>
+                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" aria-label="Frame break" onchange="setFrameBreak(this.checked)"><span class="form-switch-knob"></span></span>
+                    </label>
+                </div>
                 <button type="button" class="default-button card-pill card-download" title="Save the card shown as a PNG" onclick="downloadCard()">Download</button>
             </div>
             <div class="card-pair">
@@ -54,6 +61,12 @@
                 <div id="mainImageDropZone" class="preview-drop-zone">Drop Main Image Here</div>
                 <div id="titleImageDropZone" class="preview-drop-zone">Drop Name Image Here</div>
                 <div class="info-controls">
+                <div class="break-group">
+                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the Info form too (it never covers the text panel)">
+                        <span class="form-switch-label">Frame break</span>
+                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" aria-label="Frame break" onchange="setFrameBreak(this.checked)"><span class="form-switch-knob"></span></span>
+                    </label>
+                </div>
                 <button type="button" class="default-button card-pill card-download" title="Save the Info card as a PNG" onclick="downloadCard('info')">Download</button>
                 </div>
             </div>
@@ -160,11 +173,23 @@
                         <option value="legendary">Legendary</option>
                     </select>
                 </div>
+                <!-- Style = the game's border + art layout pairs (the two hidden fields hold the pair) -->
+                <input type="hidden" id="border" name="border" value="normal">
+                <input type="hidden" id="layout" name="layout" value="standard">
                 <div style="display: flex; justify-content: space-evenly; align-items: center;">
-                    <h2 style="margin: 0; width: 88px; margin-right: 6px;">Borderless:</h2>
-                    <input type="checkbox" id="fullArt" name="fullArt" title="Borderless (full art) frame: the art fills the card; on the Info form the text sits on a see-through panel" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="setFullArt(this.checked)">
-                    <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (borderless Info form)" class="default-slider" style="width: 74px;" oninput="updateResult()">
+                    <h2 style="margin: 0; width: 88px; margin-right: 6px;">Style:</h2>
+                    <select id="style" name="style" title="The game's card styles: a border and how far the art reaches under it. On the Info form the text sits on a see-through panel unless Standard" class="default-input" style="width: 120px; margin-right: 8px;" onchange="setStyle(this.value)">
+                        <option value="standard" selected>Standard</option>
+                        <option value="lowprofile">LowProfile</option>
+                        <option value="ghost">Ghost</option>
+                        <option value="noframe">NoFrame</option>
+                        <option value="noframethin">NoFrame Thin</option>
+                        <option value="alt">Alt</option>
+                    </select>
+                    <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (Info form, not for the Standard layout)" class="default-slider" style="width: 74px;" oninput="updateResult()">
                 </div>
+                <!-- Frame break on the Info form: set with the switch by the Info card -->
+                <input type="checkbox" id="frameBreak" name="frameBreak" hidden>
                 <div style="display: flex; justify-content: space-evenly;">
                     <h2 style="margin: 0; width: 96px; margin-right: 8px;">Background:</h2>
                     <input type="checkbox" id="transparentBg" name="transparentBg" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="updateResult()">
@@ -187,7 +212,7 @@
         </div>
     </div>
 
-    <div class="default-popup small-popup" id="finishSelectPopup">
+    <div class="default-popup" id="finishSelectPopup">
         <div class="popup-head">
             <h1>Select Finish</h1>
             <button class="default-button close-button" onclick="closePopup('finishSelectPopup')"></button>
@@ -202,12 +227,13 @@
         </div>
         <div class="popup-body art-grid" id="artSelectDiv"></div>
     </div>
-    <div class="default-popup small-popup" id="slabPopup">
+    <div class="default-popup" id="slabPopup">
         <div class="popup-head">
             <h1>Card Details</h1>
             <button class="default-button close-button" onclick="closePopup('slabPopup')"></button>
         </div>
         <div class="popup-body slab-form">
+            <section class="details-group">
             <h2>Slab label</h2>
             <label>Label
                 <select id="slabLabel" class="default-input" onchange="updateResult()">
@@ -219,11 +245,15 @@
             <label>Serial<input id="serial" class="default-input" value="000001" title="Printed sideways on the slab label" oninput="updateResult()"></label>
             <label>Grade<input id="grade" class="default-input" value="10" oninput="updateResult()"></label>
             <label>Grade label<input id="gradeLabel" class="default-input" value="Perfect" oninput="updateResult()"></label>
+            </section>
+            <section class="details-group">
             <h2>Art card details</h2>
             <label>Illustrator<input id="illustrator" class="default-input" placeholder="Your name" oninput="updateResult()"></label>
             <label>Footer<input id="footer" class="default-input" value="FAN-MADE CUSTOM CARD" oninput="updateResult()"></label>
-            <label>Edition<input id="edition" class="default-input" value="Custom" title="Badge on full-art cards without stats" oninput="updateResult()"></label>
+            <label>Edition<input id="edition" class="default-input" value="Custom" title="Text of the edition badge on the Art card" oninput="updateResult()"></label>
+            <label>Edition badge<input type="checkbox" id="showEdition" checked title="Show the edition badge on the Art card (every style)" onchange="updateResult()"></label>
             <label>Footer color<input type="color" id="artFooterColor" class="default-input" value="#16141a" title="Color of the footer text and rarity symbol"></label>
+            </section>
         </div>
     </div>
     <div class="default-popup" id="tutorialPopup">
@@ -246,7 +276,7 @@
             <h2>Frame:</h2>
             <p>Pick a frame color in the editor, then open <b>Select Finish</b> to preview Plain, Pattern and Foil in that color.</p>
             <p>Like the game, every card comes in two <b>Forms</b>, each with or without a border, so there are four looks. On a wide screen both forms are shown side by side, each with its own Download button below it; when there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card, next to the Download button for the card shown. <b>Info</b> is the card you play: the art stops at the purple panel, the name is plain text in the game's title style, and below it sit the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: the game's nameplate logo, no rules or stats, and the set, illustrator and footer lines from Edit printed at the bottom, with the rarity symbol (pick it under Rarity) on the right.</p>
-            <p><b>Borderless</b> switches to the game's "low profile" frame. On the Info form, the name and rules text sit on a see-through panel with adjustable opacity. On the Art form, you get a big logo and edition badge like the printed promos. Picking one of the game's alternate arts (variant 010 and up) turns Borderless on. A square image of the full character works best.</p>
+            <p><b>Style</b> picks one of the game's card styles: a border paired with how far the art reaches under it. <b>Standard</b> is the normal card: the art in the top window and a solid panel. <b>LowProfile</b> fills the card down to the bottom plate inside the thin border. <b>Ghost</b> fills the whole card with only a thin line for the plate. <b>NoFrame</b> covers the entire card shape, on the normal border or (<b>NoFrame Thin</b>) the thin one. <b>Alt</b> is a full window with a small panel strip. On the Info form every style except Standard puts the text on a see-through panel with adjustable opacity; on the Art form you get the big logo and, unless turned off in Edit, the edition badge, like the printed promos. The <b>Frame break</b> switch under the Info card (or below the card while it shows Info) also lets the character break out of the frame on the Info form (never over the text panel). Picking one of the game's alternate arts sets the style that variant uses. A square image of the full character works best.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency. Turn on the Slab switch under the Art card (or next to the Info / Art switch) to show the Art form in the game's graded slab (the Info form never goes in the slab), rendered from the slab model in the game files. The Edit button next to that switch picks the label (Holo, White or Black) and its text: the card name, a tier line, a set line, the serial printed sideways, and the grade. It also holds the illustrator, footer and edition that full-art cards print at the bottom.</p>
             <h2>Import and Export:</h2>

@@ -15,7 +15,7 @@ Open `CardMaker/index.html` through a local web server: run `python3 tools/serve
 - Image and frame break uploads; drag the card to move the image, drop images onto it
 - Pick any card art from the game (already split into image, frame break and nameplate)
 - Frame color picker with previews for plain, pattern and foil finishes
-- Full Art toggle: the game's borderless "low profile" frames (used by its full-art variants), with a see-through text panel; with stats off and no rules text it gives the art-only promo look (big name, edition badge, set/illustrator lines)
+- Style: the game's card styles, each a border (normal or thin) paired with an art layout (Standard, LowProfile, Ghost, NoFrame, NoFrame Thin, Alt: the game's art masks), with a see-through text panel on the full-art styles, an optional frame break on the Info form, and (with the thin border, stats off and no rules text) the art-only promo look (big name, edition badge, set/illustrator lines)
 - Keyword glyphs, background colour
 - Graded slab rendered from the game's own slab model (CardSlab3D): holo, white or black label with name, tier, set, sideways serial and grade
 - Export / import `.origcard` files (zip with card.json + images), download as PNG
