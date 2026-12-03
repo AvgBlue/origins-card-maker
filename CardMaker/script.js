@@ -212,11 +212,6 @@ const clearMainImage = clearImage("mainImage");
 const clearFrameBreakImage = clearImage("frameBreakImage");
 const clearTitleImage = clearImage("titleImage");
 
-// Removes all art (image, foreground and frame break)
-function clearArt() {
-  imagesBase64.mainImage = imagesBase64.foregroundImage = imagesBase64.frameBreakImage = null;
-  updateResult();
-}
 
 
 // The game's card styles: each pairs a border with an art layout (paired by matching the frame tiers
@@ -675,7 +670,6 @@ Object.assign(window, {
   clearMainImage,
   clearFrameBreakImage,
   clearTitleImage,
-  clearArt,
   setLayout,
   setStyle,
   setForm,
