@@ -589,8 +589,12 @@ async function renderCard(s) {
   // 5. Frame break: the character can extend into the canvas padding (Art form; on the Info form
   //    only if asked, and then never over the info panel).
   if (fg) {
-    const pop = canvas();
+    // in the slab the character may rise past the card's padding up to the top of the case, so it
+    // gets extra room above the card (kept on the canvas for renderSlab, which draws it over the label)
+    const rise = s.slab && artForm ? U(SLAB_RISE) : 0;
+    const pop = canvas(CARD_W, CARD_H + rise);
     const pg = pop.getContext("2d");
+    pg.translate(0, rise);
     if (artRect) {
       pg.drawImage(fg, artRect.x, artRect.y, artRect.w, artRect.h);
     } else {
@@ -607,7 +611,8 @@ async function renderCard(s) {
     } else if (inspect) {
       pg.clearRect(0, Y(panelTop), CARD_W, CARD_H);
     }
-    g.drawImage(pop, 0, 0);
+    g.drawImage(pop, 0, -rise);
+    if (rise) out.frameBreak = { canvas: pop, rise };
   }
 
 
@@ -625,6 +630,8 @@ async function renderCard(s) {
       const w = U(plateW) * s.nameZoom;
       const h = (nameImg.height / nameImg.width) * w;
       g.drawImage(nameImg, X(0) - w / 2, Y(nameY) - h / 2, w, h);
+      // kept for renderSlab, which draws the parts of the logo past the card's edges over the case
+      if (s.slab) out.nameLogo = { img: nameImg, x: X(0) - w / 2, y: Y(nameY) - h / 2, w, h };
     } else if (s.name && s.nameFont === GAME_NAME_FONT) {
       drawGameTitle(g, s.name, U(L.hand.nameFont) * s.nameZoom * nameScale, nameY, U(plateW));
     } else if (s.name) {
@@ -769,6 +776,7 @@ function drawRarity(g, icon, color) {
 // TMP-GradeDescriptor): Montserrat Bold, ink rgb(52,20,101), tight letter spacing. The grade number
 // (TMP-Grade) is the game's Oswald Bold (font asset Font_Oswald-Bold).
 const SLAB_LABELS = new Set(["holo", "white", "black", "blackholo"]);
+const SLAB_RISE = 0.5; // room above the card for the frame break in the slab (card units: up to the case top)
 const TMP_EM = 0.11; // TMP font size -> em in card units (measured against the Alpha Edition promo slab)
 
 async function renderSlab(card, s) {
@@ -829,6 +837,27 @@ async function renderSlab(card, s) {
   }
   g.letterSpacing = "0px";
   if (front) g.drawImage(front, 0, 0);
+  // frame break and name logo: their parts outside the card (above it or past its sides) go over the
+  // label and the case, so the slab doesn't cut them off (on the card itself they stay as drawn there,
+  // the logo over the character)
+  if (card.frameBreak || card.nameLogo) {
+    const cardLeft = L2.card.cx - QUAD_W / 2; // the card quad on the slab
+    const cardTop = L2.card.cy - QUAD_H / 2;
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, out.width, out.height);
+    g.rect(cardLeft, cardTop, QUAD_W, QUAD_H);
+    g.clip("evenodd"); // everything but the card
+    if (card.frameBreak) {
+      const { canvas: pop, rise } = card.frameBreak;
+      g.drawImage(pop, cardLeft - OX, cardTop - OX - rise);
+    }
+    if (card.nameLogo) {
+      const { img, x, y, w, h } = card.nameLogo;
+      g.drawImage(img, cardLeft - OX + x, cardTop - OX + y, w, h);
+    }
+    g.restore();
+  }
   return out;
 }
 // The grade's name under the number, from the game's CardGradingConfig (DefaultCardGradingConfig):
