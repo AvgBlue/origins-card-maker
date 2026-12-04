@@ -263,18 +263,10 @@ a.default-button:hover, a.default-button:focus {
 }
 /* each person in the credits, with their Reddit (linked) and Discord */
 .credits-popup .credit { margin-top: 8px; }
-.credits-popup .credit-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; font-size: 0.9em; }
-.credits-popup .social {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 4px;
-    color: #fff;
-    font: 700 0.8em 'Montserrat', sans-serif;
-    text-decoration: none;
-}
-.credits-popup .reddit { background: #ff4500; }
-.credits-popup a.reddit:hover { background: #ff6a33; }
-.credits-popup .discord { background: #5865f2; }
+.credits-popup .credit-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 3px; font-size: 0.9em; }
+.credits-popup .social { display: inline-flex; align-items: center; gap: 4px; color: #fff; text-decoration: none; }
+.credits-popup a.social:hover { text-decoration: underline; }
+.credits-popup .social img { width: 1.1em; height: 1.1em; }
 .credits-popup .credit-note { font-size: 0.8em; opacity: 0.75; margin-bottom: 3px; }
 /* Preview (canvas) drag & drop zones */
 .preview-drop-zone {
