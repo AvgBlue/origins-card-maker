@@ -141,6 +141,28 @@ const wideScreen = window.matchMedia("(min-width: 1280px)");
 const showBothForms = () => wideScreen.matches;
 wideScreen.addEventListener("change", () => updateResult()); // re-renders (the layout is part of the change check)
 
+// With the cards side by side (computers), scale the editor so it fits the window's height next to
+// them, like the cards do: smaller laptop screens get smaller controls. It keeps the size the CSS gives
+// it on computers (zoom 1.3) when that fits, and never goes below 70%; with one card (phones, small
+// windows) the editor sits below the card at its CSS size.
+const EDITOR_MIN_SCALE = 0.7;
+function fitEditor() {
+  const editor = document.querySelector(".editor-div");
+  if (!editor) return;
+  editor.style.zoom = "";
+  if (!showBothForms()) return;
+  const cssScale = parseFloat(getComputedStyle(editor).zoom) || 1; // the CSS size for this window width
+  const natural = editor.getBoundingClientRect().height / cssScale; // on-screen height at 100%
+  const room = window.innerHeight - 30;
+  const scale = Math.min(cssScale, Math.max(EDITOR_MIN_SCALE, room / natural));
+  if (scale < cssScale) editor.style.zoom = scale.toFixed(3);
+}
+window.addEventListener("resize", fitEditor);
+wideScreen.addEventListener("change", fitEditor);
+if (document.readyState === "complete") requestAnimationFrame(fitEditor);
+else window.addEventListener("load", fitEditor);
+document.fonts?.ready.then(fitEditor);
+
 // Copies a rendered card onto a preview canvas
 function paint(id, canvas) {
   const target = $(id);
