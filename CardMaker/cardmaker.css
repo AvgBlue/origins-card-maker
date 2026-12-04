@@ -417,6 +417,7 @@ hr {
 .text-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 216px; margin: 0 auto; }
 .text-icon { width: 25px; height: 25px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: rgba(255,255,255,0.06); cursor: pointer; }
 .text-icon:hover { border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.14); }
+.text-color, .text-color:hover { background-clip: content-box; padding: 5px; }
 .text-icon img { width: 100%; height: 100%; object-fit: contain; }
 .default-slider:disabled { opacity: 0.35; cursor: not-allowed; }
 .slab-form h2 { text-align: left; font-size: 1.35em; margin: 4px 0; }

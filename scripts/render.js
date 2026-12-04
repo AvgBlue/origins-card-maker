@@ -162,8 +162,11 @@ function outlined(g, text, x, y, fill, outline, width) {
 // Typeset like the game's TMP-CardDescription: TextMeshPro font asset Font_Body_Montserrat_Regular
 // (bold/italic are TMP's synthesized styles of it), character spacing -6, word spacing +12,
 // line spacing -10 (TMP units of 1/100 em). Markup: **bold**, *italic*, <b>, <i>, line breaks,
-// and inline icons as {name} or the game's own <sprite name=name>.
+// inline icons as {name} or the game's own <sprite name=name>, and the game's bold coloured
+// keywords: !!red!! or <r>red</r>, ^^green^^ or <g>green</g>, or TMP's <color=#hex>...</color>.
 const RULES_FONT = { ascent: 0.968, descent: 0.251, lineHeight: 1.219, charSpacing: -0.06, wordSpacing: 0.12, lineSpacing: -0.1 };
+// the game's keyword colours (damage red; heal / gain green), sampled from in-game cards
+export const RULES_COLORS = { red: "#ff1a1a", green: "#25dd55" };
 const ICON_ALIASES = { attack: "power", cost: "mana", stun: "stunned", doublestrike: "doubleattack", canmove: "move" };
 
 // Inline icons: the game's TMP sprite assets (CardTextSprites, KeywordGlyphSprites), extracted by
@@ -184,9 +187,11 @@ function tokenize(text, sprites) {
   const tokens = [];
   let bold = false;
   let italic = false;
-  const re = /(\*\*|\*|<\/?[bi]>|<sprite\s+name\s*=\s*"?[\w ]+"?\s*>|\{[a-z ]+\}|\n| +)/gi;
+  let color = null; // coloured text is always bold, as in the game
+  const re = /(\*\*|\*|!!|\^\^|<\/?[bigr]>|<color\s*=\s*"?#?\w+"?\s*>|<\/color>|<sprite\s+name\s*=\s*"?[\w ]+"?\s*>|\{[a-z ]+\}|\n| +)/gi;
   let last = 0;
-  const push = (t) => t && tokens.push({ type: "word", text: t, bold, italic });
+  const push = (t) => t && tokens.push({ type: "word", text: t, bold: bold || !!color, italic, color });
+  const toggle = (c) => (color = color === c ? null : c);
   for (const m of text.matchAll(re)) {
     push(text.slice(last, m.index));
     last = m.index + m[0].length;
@@ -194,7 +199,14 @@ function tokenize(text, sprites) {
     const tag = t.toLowerCase();
     if (t === "**" || tag === "<b>" || tag === "</b>") bold = tag === "<b>" ? true : tag === "</b>" ? false : !bold;
     else if (t === "*" || tag === "<i>" || tag === "</i>") italic = tag === "<i>" ? true : tag === "</i>" ? false : !italic;
-    else if (t === "\n") tokens.push({ type: "br" });
+    else if (t === "!!") toggle(RULES_COLORS.red);
+    else if (t === "^^") toggle(RULES_COLORS.green);
+    else if (tag === "<r>" || tag === "<g>") color = RULES_COLORS[tag === "<r>" ? "red" : "green"];
+    else if (tag === "</r>" || tag === "</g>" || tag === "</color>") color = null;
+    else if (tag.startsWith("<color")) {
+      const v = t.replace(/^<color\s*=\s*"?|"?\s*>$/gi, "");
+      color = RULES_COLORS[v.toLowerCase()] || (/^#?[0-9a-f]{3,8}$/i.test(v) ? "#" + v.replace("#", "") : v);
+    } else if (t === "\n") tokens.push({ type: "br" });
     else if (!t.trim()) tokens.push({ type: "space" });
     else {
       const name = t.startsWith("{") ? t.slice(1, -1) : t.replace(/^<sprite\s+name\s*=\s*"?|"?\s*>$/gi, "");
@@ -303,6 +315,7 @@ async function drawRules(g, text, outline = false, R = L.rules) {
           g.strokeText(tok.text, x0 + tok.x, baseline);
           g.shadowColor = "transparent";
         }
+        g.fillStyle = tok.color || "#fff";
         g.fillText(tok.text, x0 + tok.x, baseline);
       }
     }

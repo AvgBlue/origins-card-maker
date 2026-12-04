@@ -1,7 +1,7 @@
 // Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io
 // The editor, popups, import/export and drag & drop follow his code; the card itself is drawn by
 // ../scripts/render.js from layers extracted from the Origins TCG client.
-import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES, gradeName } from "../scripts/render.js";
+import { render, gameAsset, loadTextSprites, RULES_COLORS, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES, gradeName } from "../scripts/render.js";
 
 
 // Stores the image sources for the card: data URLs from uploads (the starting art is Dracula's
@@ -867,6 +867,24 @@ updateResult();
 // Rules-text icon palette: the game's inline text sprites (res/game/textsprites)
 loadTextSprites().then((sprites) => {
   const box = $("textIcons");
+  // red / green keyword buttons: wrap the selection (or put an empty pair at the cursor)
+  for (const [mark, color, label] of [["!!", RULES_COLORS.red, "red"], ["^^", RULES_COLORS.green, "green"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "text-icon text-color";
+    b.title = `${mark}${label}${mark}`;
+    b.style.background = color;
+    b.addEventListener("click", () => {
+      const ta = $("description");
+      const { selectionStart: a, selectionEnd: z, value } = ta;
+      ta.value = value.slice(0, a) + mark + value.slice(a, z) + mark + value.slice(z);
+      ta.focus();
+      ta.selectionStart = a + mark.length;
+      ta.selectionEnd = z + mark.length;
+      updateResult();
+    });
+    box.appendChild(b);
+  }
   const seen = new Set();
   for (const [key, m] of Object.entries(sprites)) {
     if (seen.has(m.file.toLowerCase()) || ["stun", "doublestrike", "canmove"].includes(key)) continue;
