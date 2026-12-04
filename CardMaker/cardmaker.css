@@ -378,6 +378,14 @@ hr {
     gap: 8px;
 }
 .frame-controls input { width: 30px; height: 30px; padding: 1px; }
+/* two short controls on one row (name zoom + height; text box + background) */
+.editor-pair { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.editor-pair h2 { margin: 0; }
+.editor-pair .default-slider { width: 90px; }
+.editor-pair input[type="color"], .editor-pair input[type="checkbox"] { width: 30px; height: 30px; padding: 1px; margin: 0; }
+.editor-pair .reset-button { flex: none; }
+/* the rules text box is shorter on short screens */
+#description { height: clamp(56px, 11vh, 90px); min-height: 56px; }
 .slider-value { color: #fff; font: 700 0.9rem 'Montserrat', sans-serif; min-width: 2.2em; text-align: left; }
 #localServerNotice { color: white; text-align: center; }
 #localServerNotice a { color: #8ed7ff; }
