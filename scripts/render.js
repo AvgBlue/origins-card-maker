@@ -909,17 +909,70 @@ const SLAB_LABELS = new Set(["holo", "white", "black", "blackholo"]);
 const SLAB_RISE = 0.5; // room above the card for the frame break in the slab (card units: up to the case top)
 const TMP_EM = 0.11; // TMP font size -> em in card units (measured against the Alpha Edition promo slab)
 
+// Coloured case: the game has no coloured slab texture (every CardSlab_* is clear/silver and every slab
+// material is untinted), so the colour is ours: the clear layers' greys mapped by brightness onto a ramp
+// built from the one picked colour (shadows darker, highlights towards white). Coloured pixels (the
+// magenta trim) keep their colour. Default: gold.
+const SLAB_GOLD = "#eeaa2e";
+// brightness stop -> [scale of the colour, mix towards white]
+const CASE_RAMP = [[0, 0.3, 0], [0.3, 0.82, 0], [0.5, 1, 0], [0.7, 1, 0.4], [0.88, 1, 0.7], [1, 1, 0.9]];
+const caseTintCache = new Map(); // "colour" -> Map(img -> tinted canvas); only the newest few colours
+function tintLayer(img, hex) {
+  if (!img) return img;
+  if (!caseTintCache.has(hex)) {
+    if (caseTintCache.size >= 4) caseTintCache.delete(caseTintCache.keys().next().value);
+    caseTintCache.set(hex, new Map());
+  }
+  const byImg = caseTintCache.get(hex);
+  if (byImg.has(img)) return byImg.get(img);
+  const base = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const stops = CASE_RAMP.map(([t, k, w]) => [t, base.map((v) => v * k + (255 - v * k) * w)]);
+  const lut = new Uint8ClampedArray(256 * 3); // brightness -> tint
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    let k = 1;
+    while (k < stops.length - 1 && stops[k][0] < t) k++;
+    const [t0, c0] = stops[k - 1], [t1, c1] = stops[k];
+    const f = (t - t0) / (t1 - t0);
+    for (let j = 0; j < 3; j++) lut[i * 3 + j] = c0[j] + (c1[j] - c0[j]) * f;
+  }
+  const c = canvas(img.width, img.height);
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height);
+  const p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const r = p[i], gg = p[i + 1], b = p[i + 2];
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    const w = Math.max(0, 1 - (mx ? (mx - mn) / mx : 0) * 2.5); // grey: all tint; saturated: untouched
+    if (!w) continue;
+    const l = Math.min(255, Math.round((0.299 * r + 0.587 * gg + 0.114 * b) * 1.25)); // lift: the clear case is dim
+    p[i] = r + (lut[l * 3] - r) * w;
+    p[i + 1] = gg + (lut[l * 3 + 1] - gg) * w;
+    p[i + 2] = b + (lut[l * 3 + 2] - b) * w;
+  }
+  g.putImageData(d, 0, 0);
+  byImg.set(img, c);
+  return c;
+}
+
 async function renderSlab(card, s) {
   const S = (p) => gameAsset("slab/" + p);
   const style = SLAB_LABELS.has(s.slabLabel) ? s.slabLabel : "holo";
   if (!layoutCache) layoutCache = fetch(S("layout.json")).then((r) => r.json()).catch(() => null);
-  const [L2, body, label, front] = await Promise.all([
+  let [L2, body, label, front] = await Promise.all([
     layoutCache,
     loadImage(S(`slab_body_${s.type === "spell" ? "spell" : "unit"}.png`)),
     loadImage(S(`label_${style}.png`)),
     loadImage(S("slab_front.png")),
   ]);
   if (!L2 || !body) return card; // slab layers not extracted: show the bare card
+  if (s.slabCase === "color" || s.slabCase === "gold") {
+    const hex = /^#[0-9a-f]{6}$/i.test(s.slabCaseColor || "") ? s.slabCaseColor : SLAB_GOLD;
+    body = tintLayer(body, hex);
+    front = tintLayer(front, hex);
+  }
   const out = canvas(L2.width, L2.height);
   const g = out.getContext("2d");
   g.drawImage(body, 0, 0);
