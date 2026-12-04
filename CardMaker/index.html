@@ -166,16 +166,6 @@
                 </div>
                 <!-- the form shown on phones (Info / Art switch below the card) -->
                 <input type="hidden" id="cardForm" name="cardForm" value="info">
-                <div style="display: flex; justify-content: space-evenly; align-items: center;">
-                    <h2 style="margin: 0; width: 70px; margin-right: 8px;">Rarity:</h2>
-                    <select id="rarity" name="rarity" class="default-input" title="The rarity symbol on the Art form. Auto: Legendary cards get L, the rest C." style="width: 126px;" onchange="updateResult()">
-                        <option value="auto">Auto</option>
-                        <option value="common">Common</option>
-                        <option value="rare">Rare</option>
-                        <option value="epic">Epic</option>
-                        <option value="legendary">Legendary</option>
-                    </select>
-                </div>
                 <!-- Style = the game's border + art layout pairs (the two hidden fields hold the pair) -->
                 <input type="hidden" id="border" name="border" value="normal">
                 <input type="hidden" id="layout" name="layout" value="standard">
@@ -252,6 +242,11 @@
             <label>Footer<input id="footer" class="default-input" value="FAN-MADE CUSTOM CARD" oninput="updateResult()"></label>
             <label>Edition<input id="edition" class="default-input" value="Custom" title="Text of the edition badge on the Art card" oninput="updateResult()"></label>
             <label>Edition badge<input type="checkbox" id="showEdition" checked title="Show the edition badge on the Art card (every style)" onchange="updateResult()"></label>
+            <label>Rarity
+                <select id="rarity" name="rarity" class="default-input" title="The rarity symbol on the Art card. Auto: Legendary cards get L, the rest C." onchange="updateResult()">
+                    <option value="auto">Auto</option><option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option>
+                </select>
+            </label>
             <label>Footer color<input type="color" id="artFooterColor" class="default-input" value="#16141a" title="Color of the footer text and rarity symbol"></label>
             </section>
         </div>
@@ -275,7 +270,7 @@
             <p>You can also drag an image file over the cards: three zones appear, and the image goes where you drop it. Top: frame break. Middle: the card's art. Bottom: the name image. On a wide screen the zones cover both cards.</p>
             <p>The frame break always shows on the Art card. To show it on the Info card too, turn on the <b>Frame break</b> switch under the Info card (or below the card while it shows Info); it never covers the text box.</p>
             <h2>Info and Art:</h2>
-            <p>Like the game, every card has two forms. <b>Info</b> is the card you play: the name in the game's title style, the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: your name logo or styled name, no rules or stats, the set, illustrator and footer lines from Edit at the bottom with the rarity symbol (pick it under Rarity) on the right, and the edition badge.</p>
+            <p>Like the game, every card has two forms. <b>Info</b> is the card you play: the name in the game's title style, the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: your name logo or styled name, no rules or stats, the set, illustrator and footer lines from Edit at the bottom with the rarity symbol (pick it under Rarity in Edit) on the right, and the edition badge.</p>
             <p>On a wide screen both forms are shown side by side, each with its own Download button. When there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card.</p>
             <h2>Style:</h2>
             <p><b>Style</b> picks one of the game's card styles: a border, and how far the art reaches under it.</p>
@@ -293,7 +288,7 @@
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency; the button next to it resets it.</p>
             <p>Turn on the <b>Slab</b> switch under the Art card (or below the card while it shows Art) to show the Art card in the game's graded slab. The Info card never goes in the slab.</p>
-            <p>The <b>Edit</b> button next to that switch opens Card Details. <i>Slab label</i> picks the label (Holo, White, Black or Black Holo) and its text: the tier line, the set line, the serial printed sideways, the grade and its label; the card name comes from Name. <i>Art card details</i> holds the text printed on the Art card: its own set line (short, like "M&amp;L #013", separate from the slab's), the illustrator, footer and edition, the <b>Edition badge</b> on/off switch and the <b>Footer color</b>. On a wide screen Card Details opens over the Info card, so you can watch the Art card change as you type.</p>
+            <p>The <b>Edit</b> button next to that switch opens Card Details. <i>Slab label</i> picks the label (Holo, White, Black or Black Holo) and its text: the tier line, the set line, the serial printed sideways, the grade and its label; the card name comes from Name. <i>Art card details</i> holds the text printed on the Art card: its own set line (short, like "M&amp;L #013", separate from the slab's), the illustrator, footer and edition, the <b>Rarity</b> symbol, the <b>Edition badge</b> on/off switch and the <b>Footer color</b>. On a wide screen Card Details opens over the Info card, so you can watch the Art card change as you type.</p>
             <h2>Download, Import and Export:</h2>
             <p><b>Download</b> saves the card shown as a PNG; on a wide screen each card has its own button. <b>Export</b> saves your card as a .origcard file with all its settings and uploaded images, so you can come back to it or share it. <b>Import</b> loads one back, and you can also drop a .origcard file onto the cards or the settings.</p>
             <h2>Credits:</h2>
