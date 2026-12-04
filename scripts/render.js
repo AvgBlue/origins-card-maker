@@ -71,10 +71,11 @@ const L = {
     edition: { y: -0.79, w: 0.375, h: 0.094, font: 0.052 }, // 25% bigger and a little lower than the promo measurement
     // the Info card's edition badge: between power and health, under their icons (in-game slab capture)
     infoEdition: { y: -0.818, w: 0.34, h: 0.085, font: 0.047 },
-    // a spell's Info badge: the game's own place for it, in the indent at the bottom of the spell text
-    // box (SPR_Edition in the spell frame skins CF00000_S_*: x -0.141, y -0.73; the unit skins have
-    // x 0, y -0.81), at the unit badge's size
-    spellEdition: { x: -0.141, y: -0.73, w: 0.34, h: 0.085, font: 0.047 },
+    // Spells: the frame skins (CF00000_S_* vs CF00000_M_*) move the badge, credits and rarity, on both
+    // forms. Their FrameOffset is rotated so the prefab's x is mirrored: SPR_Edition (-0.141, -0.73) is
+    // x +0.141 on the card, in the indent at the bottom of the spell text box, right of centre (unit:
+    // 0, -0.81); TMP-CardInfo centre x -0.1, y -0.871 (unit -0.38, -0.9); SPR_Rarity y -0.86 (unit -0.89)
+    spell: { editionX: 0.141, editionY: -0.73, creditsDx: 0.28, creditsDy: 0.029, rarityDy: 0.03 },
     cardInfo: { x: -0.665, y: [-0.825, -0.868, -0.911], font: 0.032 },
     // the art sits inside a thin border that follows the card shape
     border: 0.035,
@@ -690,11 +691,13 @@ async function renderCard(s) {
   }
 
   // 8a. edition badge (the game's SPR_Edition pill): on the Art card above the credits, on the Info
-  //     card between power and health, or for a spell (no stats) in the indent at the bottom of its
-  //     text box, where the game puts it (each form has its own switch in Card Details)
+  //     card between power and health; a spell has it in the indent at the bottom of its text box,
+  //     where the game puts it (each form has its own switch in Card Details)
   if (editionBadge) {
-    const e = artForm ? L.artView.edition : type === "spell" ? L.artView.spellEdition : L.artView.infoEdition;
-    const ex = e.x ?? 0;
+    const spell = type === "spell" ? L.artView.spell : null;
+    const size = artForm ? L.artView.edition : L.artView.infoEdition;
+    const e = spell ? { ...size, y: spell.editionY } : size;
+    const ex = spell ? spell.editionX : 0;
     const pill = canvas(U(e.w), U(e.h));
     const pg = pill.getContext("2d");
     pg.drawImage(editionBadge, 0, 0, pill.width, pill.height);
@@ -714,7 +717,7 @@ async function renderCard(s) {
   // 8b. separator, or the Good/Evil tag that sits on it (not in ArtView)
   if (artView) {
     // card info block, as on the printed full-art promos
-    const ci = L.artView.cardInfo;
+    const ci = spellCredits(L.artView.cardInfo, type);
     const lines = [
       cardSetLine(s),
       s.illustrator ? `ILLUS // ${s.illustrator}` : "",
@@ -727,18 +730,18 @@ async function renderCard(s) {
     g.shadowBlur = U(0.01);
     g.fillStyle = s.artFooterColor ?? "#fff";
     lines.filter(Boolean).forEach((t, i) => g.fillText(t, X(ci.x), Y(ci.y[i]))); // no gaps for empty lines
-    drawRarity(g, rarityIcon, g.fillStyle);
+    drawRarity(g, rarityIcon, g.fillStyle, type);
     g.shadowColor = "transparent";
   } else if (inspect) {
     // credits on the bottom border, set symbol on the right
-    const c = L.inspect.credits;
+    const c = spellCredits(L.inspect.credits, type);
     const lines = [cardSetLine(s), s.illustrator ? `ILLUS // ${s.illustrator}` : "", s.footer || ""];
     g.font = `700 ${U(c.font)}px Montserrat, sans-serif`;
     g.textAlign = "left";
     g.textBaseline = "middle";
     g.fillStyle = s.artFooterColor ?? c.color;
     lines.filter(Boolean).forEach((t, i) => g.fillText(t, X(c.x), Y(c.y[i])));
-    drawRarity(g, rarityIcon, g.fillStyle);
+    drawRarity(g, rarityIcon, g.fillStyle, type);
   } else if (subtype) {
     place(g, subtype, 0, L.subtype.y, L.subtype.w, L.subtype.h);
     g.font = `700 ${U(L.subtype.font)}px Montserrat, sans-serif`;
@@ -819,10 +822,18 @@ function drawGameTitle(g, text, size, y, maxW) {
   g.shadowBlur = g.shadowOffsetY = 0;
 }
 
-// Rarity symbol of the Art form (prefab SPR_Rarity): the game's white sprite, tinted
-function drawRarity(g, icon, color) {
+// The Art card's credits lines, moved for a spell like the game's spell frame skins move them
+function spellCredits(c, type) {
+  if (type !== "spell") return c;
+  const d = L.artView.spell;
+  return { ...c, x: c.x + d.creditsDx, y: c.y.map((y) => y + d.creditsDy) };
+}
+
+// Rarity symbol of the Art form (prefab SPR_Rarity): the game's white sprite, tinted (a little higher
+// on a spell)
+function drawRarity(g, icon, color, type) {
   if (!icon) return;
-  const r = L.inspect.rarity;
+  const r = type === "spell" ? { ...L.inspect.rarity, y: L.inspect.rarity.y + L.artView.spell.rarityDy } : L.inspect.rarity;
   const tint = canvas(U(r.size), U(r.size));
   const tg = tint.getContext("2d");
   tg.drawImage(icon, 0, 0, tint.width, tint.height);
