@@ -637,6 +637,16 @@ async function renderCard(s) {
       g.globalAlpha = standard ? 1 : s.panelOpacity ?? L.info.opacity;
       g.drawImage(infoPanel(), 0, 0);
       g.globalAlpha = 1;
+      // the normal border goes back over the text box where they meet (NoFrame's text box runs out to
+      // the card's edge), so the text box is masked by the border as it is without a frame break
+      if (!thin && frameLayer) {
+        const rim = canvas();
+        const rg = rim.getContext("2d");
+        rg.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
+        rg.globalCompositeOperation = "destination-in";
+        rg.drawImage(infoPanel(), 0, 0);
+        g.drawImage(rim, 0, 0);
+      }
     }
   }
 
