@@ -618,36 +618,19 @@ async function renderCard(s) {
     } else if (inspect) {
       pg.clearRect(0, Y(panelTop), CARD_W, CARD_H);
     }
-    // Info form: no frame break over the border beside the text box. From the row where the text
-    // box reaches its full width down, the character is cut across the whole card, so the border
-    // there stays clean (above it, around the text box's chamfered top, it still breaks out)
-    if (!artForm && infoPanelMask) {
+    // Info form: the text box stays over the character. The break is removed inside the text box's
+    // shape (the art under it is already behind the text box, as see-through as the slider says) and,
+    // from the row where the text box reaches its full width, across the whole card, so the border
+    // beside the text box stays clean (above it, around its chamfered top, it still breaks out)
+    if (!artForm && infoPanelMask && s.infoPanel !== false) {
+      pg.globalCompositeOperation = "destination-out";
+      pg.drawImage(infoPanel(), 0, 0);
       const fullRow = panelFullWidthRow(infoPanelMask);
-      if (fullRow != null) {
-        pg.globalCompositeOperation = "destination-out";
-        pg.fillRect(0, OX + fullRow * QUAD_H, CARD_W, CARD_H);
-      }
+      if (fullRow != null) pg.fillRect(0, OX + fullRow * QUAD_H, CARD_W, CARD_H);
     }
     pg.globalCompositeOperation = "source-over";
     g.drawImage(pop, 0, -rise);
     if (rise) out.frameBreak = { canvas: pop, rise };
-    // Info form: the text box goes back over the character (solid on Standard, as see-through as
-    // the slider on the full-art layouts), so only the border is under the frame break
-    if (!artForm && infoPanelMask && s.infoPanel !== false) {
-      g.globalAlpha = standard ? 1 : s.panelOpacity ?? L.info.opacity;
-      g.drawImage(infoPanel(), 0, 0);
-      g.globalAlpha = 1;
-      // the normal border goes back over the text box where they meet (NoFrame's text box runs out to
-      // the card's edge), so the text box is masked by the border as it is without a frame break
-      if (!thin && frameLayer) {
-        const rim = canvas();
-        const rg = rim.getContext("2d");
-        rg.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
-        rg.globalCompositeOperation = "destination-in";
-        rg.drawImage(infoPanel(), 0, 0);
-        g.drawImage(rim, 0, 0);
-      }
-    }
   }
 
   // 6. mana gem: over the border and the frame break on the Info form (kept for renderSlab, which
