@@ -66,21 +66,9 @@ to be public.
 | `tools/` | The local server and the scripts that extract `res/game/` from the game |
 
 ## Game assets
-`res/game/` holds only the game files needed to render a card (about 5 MB: art masks, grey frame
-layers, icons, fonts, rules-text icons, the slab and the starting image). It is included in the repo,
-so the card maker works as soon as it is served. To rebuild it from your local Steam install:
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install UnityPy numpy texture2ddecoder
-.venv/bin/python tools/extract_assets.py            # art masks, icons, fonts, text icons + the starting art
-.venv/bin/python tools/render_frames.py             # the grey frame layers (recoloured in the editor)
-.venv/bin/python tools/make_finish.py tools/finish_sources/scales.png scales --scale 0.8 --amount 0.45   # extra finishes from images
-.venv/bin/python tools/make_finish.py tools/finish_sources/webs.png webs --scale 1.0 --amount 0.6
-.venv/bin/python tools/render_slab.py               # graded slab layers + label layout
-```
-
-Only what is needed to render your own cards is extracted: no game card art except Dracula's base
-image, which a new card starts with.
+`res/game/` holds only the game files needed to draw a card: frame layers, art masks, icons, fonts
+and the slab. It includes no game card art except Dracula's base image, which a new card starts
+with. (To rebuild it from the game after an update, see [`tools/README.md`](tools/README.md).)
 
 ## Disclaimer
 This is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Koin Games.
