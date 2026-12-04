@@ -1,7 +1,7 @@
 // Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io
 // The editor, popups, import/export and drag & drop follow his code; the card itself is drawn by
 // ../scripts/render.js from layers extracted from the Origins TCG client.
-import { render, gameAsset, loadTextSprites, RULES_COLORS, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES, gradeName } from "../scripts/render.js";
+import { render, gameAsset, loadTextSprites, RULES_COLORS, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES, gradeName, cardRarity } from "../scripts/render.js";
 
 
 // Stores the image sources for the card: data URLs from uploads (the starting art is Dracula's
@@ -40,6 +40,9 @@ const $ = (id) => document.getElementById(id);
 function updateResult() {
   // the Grade label box shows the game's name for the grade until something is typed in it
   $("gradeLabel").placeholder = `Auto (${gradeName($("grade").value) || "none"})`;
+  // the Rarity label box shows the card's rarity until something is typed in it
+  const autoTier = cardRarity({ rarity: $("rarity").value, legendary: $("legendary").checked });
+  $("tierLabel").placeholder = `Auto (${autoTier[0].toUpperCase()}${autoTier.slice(1)})`;
   const power = $("power").value;
   const health = $("health").value;
   Object.assign(cardSettings, {
@@ -69,6 +72,7 @@ function updateResult() {
     cardSetLine: $("cardSetLine").value,
     serial: $("serial").value,
     gradeLabel: $("gradeLabel").value,
+    tierLabel: $("tierLabel").value,
     grade: $("grade").value,
     footer: $("footer").value,
     edition: $("edition").value,
@@ -446,7 +450,7 @@ async function exportCard() {
           show: chk("slab"),
           showInfo: chk("slabInfo"),
           label: val("slabLabel"), illustrator: val("illustrator"), setLine: val("setLine"), cardSetLine: val("cardSetLine"),
-          serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"), showEdition: chk("showEdition"), showEditionInfo: chk("showEditionInfo"),
+          serial: val("serial"), tierLabel: val("tierLabel"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"), showEdition: chk("showEdition"), showEditionInfo: chk("showEditionInfo"),
           artFooterColor: cardSettings.artFooterColor,
         },
       },
@@ -541,7 +545,7 @@ async function importCardFile(file) {
     $("slab").checked = slabOn;
     $("slabInfo").checked = slabOn;
     $("showEditionInfo").checked = !!slab.showEditionInfo; // older files: no badge on Info
-    ["illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
+    ["illustrator", "setLine", "serial", "tierLabel", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
     setVal("cardSetLine", slab.cardSetLine ?? slab.setLine); // older files: one set line for slab and card
     $("showEdition").checked = slab.showEdition !== false; // older files: on
     setVal("slabLabel", slab.label || (slab.dark ? "black" : "holo")); // older files had a "dark" tick box

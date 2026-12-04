@@ -467,7 +467,7 @@ function cardSetLine(s) {
 }
 
 // the card's rarity: the one picked, or Auto (Legendary cards: legendary, the rest: common)
-function cardRarity(s) {
+export function cardRarity(s) {
   return RARITIES.has(s.rarity) ? s.rarity : s.legendary ? "legendary" : "common";
 }
 
@@ -949,7 +949,8 @@ async function renderSlab(card, s) {
   };
   g.textAlign = "left";
   line((s.name || "").toUpperCase(), T.name);
-  line(cardRarity(s).toUpperCase(), T.tier); // the tier line is the rarity, as in the game
+  // the tier line: the text typed in Rarity label, or (left empty) the rarity, as in the game
+  line((s.tierLabel?.trim() || cardRarity(s)).toUpperCase(), T.tier);
   line((s.setLine || "").toUpperCase(), T.set);
   g.textAlign = "center";
   const foil = (s.grade || "").trim() === "10" ? await gradeFoil(g, T.grade, px(T.grade.size)) : null;
