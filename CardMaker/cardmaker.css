@@ -361,6 +361,17 @@ hr {
     color: #fff;
     font: 600 1em 'Montserrat', sans-serif;
 }
+/* the edition badge's two switches (Info, Art) on one line, lined up with the other rows */
+.slab-form .badge-row {
+    display: grid;
+    grid-template-columns: minmax(90px, 35%) 1fr;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    font: 600 1em 'Montserrat', sans-serif;
+}
+.slab-form .badge-checks { display: flex; gap: 1.5em; }
+.slab-form .badge-checks .check-label { display: flex; align-items: center; gap: 0.4em; color: #fff; font: 600 1em 'Montserrat', sans-serif; cursor: pointer; }
 .slab-form .default-input { width: 100%; box-sizing: border-box; font-size: 1em; padding: 0.4em 0.5em; min-width: 0; }
 .slab-form input[type="color"] { width: 2.4em; height: 2.4em; padding: 2px; justify-self: start; }
 .frame-controls {

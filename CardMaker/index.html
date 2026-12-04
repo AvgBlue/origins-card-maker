@@ -259,8 +259,13 @@
             <section class="details-group">
             <h2>Edition</h2>
             <label>Edition<input id="edition" class="default-input" value="Custom" title="Text of the edition badge (both forms)" oninput="updateResult()"></label>
-            <label>Badge on Info<input type="checkbox" id="showEditionInfo" title="Show the edition badge on the Info card, between power and health" onchange="updateResult()"></label>
-            <label>Badge on Art<input type="checkbox" id="showEdition" checked title="Show the edition badge on the Art card (every style)" onchange="updateResult()"></label>
+            <div class="badge-row">
+                <span>Badge on</span>
+                <span class="badge-checks">
+                    <label class="check-label" title="Show the edition badge on the Info card"><input type="checkbox" id="showEditionInfo" onchange="updateResult()"> Info</label>
+                    <label class="check-label" title="Show the edition badge on the Art card (every style)"><input type="checkbox" id="showEdition" checked onchange="updateResult()"> Art</label>
+                </span>
+            </div>
             </section>
             <section class="details-group">
             <h2>Art card details</h2>
