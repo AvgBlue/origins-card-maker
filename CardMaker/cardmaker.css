@@ -380,6 +380,8 @@ hr {
 .slab-form .badge-checks .check-label { display: flex; align-items: center; gap: 0.4em; color: #fff; font: 600 1em 'Montserrat', sans-serif; cursor: pointer; }
 .slab-form .default-input { width: 100%; box-sizing: border-box; font-size: 1em; padding: 0.4em 0.5em; min-width: 0; }
 .slab-form input[type="color"] { width: 2.4em; height: 2.4em; padding: 2px; justify-self: start; }
+.slab-form .case-row { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.slab-form .case-row input[type="color"] { flex: none; }
 .frame-controls {
     display: flex;
     justify-content: center;

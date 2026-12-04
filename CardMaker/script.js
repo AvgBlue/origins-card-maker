@@ -24,6 +24,7 @@ let cardSettings = {
   frameColor2: document.getElementById("frameColor2").defaultValue, // two-tone: black = one colour
   frameFinish: "plain",
   finishStrength: FINISH_STRENGTH.plain, // the Strength slider; reset to the finish's default when it changes
+  slabCaseColor: document.getElementById("slabCaseColor").defaultValue, // set when the picker closes
 };
 
 // For change detection and rendering the card
@@ -79,6 +80,8 @@ function updateResult() {
     showEdition: $("showEdition").checked,
     showEditionInfo: $("showEditionInfo").checked,
     slabLabel: $("slabLabel").value,
+    slabCase: $("slabCase").value,
+    slabCaseColor: cardSettings.slabCaseColor,
     infoPanel: true,
     border: $("border").value,
     layout: $("layout").value,
@@ -449,7 +452,7 @@ async function exportCard() {
         slab: {
           show: chk("slab"),
           showInfo: chk("slabInfo"),
-          label: val("slabLabel"), illustrator: val("illustrator"), setLine: val("setLine"), cardSetLine: val("cardSetLine"),
+          label: val("slabLabel"), case: val("slabCase"), caseColor: cardSettings.slabCaseColor, illustrator: val("illustrator"), setLine: val("setLine"), cardSetLine: val("cardSetLine"),
           serial: val("serial"), tierLabel: val("tierLabel"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"), showEdition: chk("showEdition"), showEditionInfo: chk("showEditionInfo"),
           artFooterColor: cardSettings.artFooterColor,
         },
@@ -549,6 +552,10 @@ async function importCardFile(file) {
     setVal("cardSetLine", slab.cardSetLine ?? slab.setLine); // older files: one set line for slab and card
     $("showEdition").checked = slab.showEdition !== false; // older files: on
     setVal("slabLabel", slab.label || (slab.dark ? "black" : "holo")); // older files had a "dark" tick box
+    // older files: clear; a "gold" case is now Colour with the gold default
+    setVal("slabCase", slab.case === "color" || slab.case === "gold" ? "color" : "clear");
+    cardSettings.slabCaseColor = isHexColor(slab.caseColor) ? slab.caseColor : $("slabCaseColor").defaultValue;
+    setVal("slabCaseColor", cardSettings.slabCaseColor);
     cardSettings.artFooterColor = [slab.artFooterColor, slab.rarityColor].find(isHexColor);
 
     offsetX = typeof mainImg.offsetX === "number" ? mainImg.offsetX : 0;
@@ -824,6 +831,12 @@ $("frameColor").addEventListener("change", (event) => {
 });
 $("frameColor2").addEventListener("change", (event) => {
   cardSettings.frameColor2 = event.target.value;
+  updateResult();
+});
+// the slab case, the same way: it is recoloured pixel by pixel, so only once the colour is picked
+$("slabCaseColor").addEventListener("change", (event) => {
+  cardSettings.slabCaseColor = event.target.value;
+  $("slabCase").value = "color"; // picking a colour switches the case to Colour
   updateResult();
 });
 
