@@ -193,15 +193,18 @@ function tokenize(text, sprites) {
   let last = 0;
   const push = (t) => t && tokens.push({ type: "word", text: t, bold: bold || !!color, italic, color });
   const toggle = (c) => (color = color === c ? null : c);
+  const marks = { "!!": RULES_COLORS.red, "^^": RULES_COLORS.green };
   for (const m of text.matchAll(re)) {
+    const t = m[0];
+    // a !! or ^^ that opens a colour but is never closed ("Wow!!") is plain text, not a colour switch:
+    // skip it, so it stays part of the text around it
+    if (marks[t] && color !== marks[t] && !text.includes(t, m.index + t.length)) continue;
     push(text.slice(last, m.index));
     last = m.index + m[0].length;
-    const t = m[0];
     const tag = t.toLowerCase();
     if (t === "**" || tag === "<b>" || tag === "</b>") bold = tag === "<b>" ? true : tag === "</b>" ? false : !bold;
     else if (t === "*" || tag === "<i>" || tag === "</i>") italic = tag === "<i>" ? true : tag === "</i>" ? false : !italic;
-    else if (t === "!!") toggle(RULES_COLORS.red);
-    else if (t === "^^") toggle(RULES_COLORS.green);
+    else if (marks[t]) toggle(marks[t]);
     else if (tag === "<r>" || tag === "<g>") color = RULES_COLORS[tag === "<r>" ? "red" : "green"];
     else if (tag === "</r>" || tag === "</g>" || tag === "</color>") color = null;
     else if (tag.startsWith("<color")) {
