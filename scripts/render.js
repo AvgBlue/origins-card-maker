@@ -28,7 +28,7 @@ export const FRAME_COLORS = {
   silver: "#d7dde6", gold: "#c99f3b", brightgold: "#e7d704", purple: "#380f4b",
   blue: "#375795", green: "#3ec41a", red: "#c3192f", grey: "#b1b1b1",
 };
-export const FRAME_FINISHES = { plain: "Plain", pattern: "Pattern", foil: "Foil", scales: "Scales" };
+export const FRAME_FINISHES = { plain: "Plain", pattern: "Pattern", foil: "Foil", scales: "Scales", webs: "Webs" };
 
 export function isHexColor(value) {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
@@ -309,8 +309,8 @@ async function drawRules(g, text, outline = false, R = L.rules) {
 // 2 = the pattern lines stand out clearly on any colour). Each finish has its own: the foil's
 // rainbow swirls are already strong, so it is recoloured more gently. Each channel is mapped on its
 // own, so the foil keeps its iridescent highlights.
-// scales: made from tools/finish_sources/scales.png with tools/make_finish.py
-const FINISH_STRENGTH = { plain: 1, pattern: 1.5, foil: 1, scales: 1.5 };
+// scales / webs: made from tools/finish_sources/ with tools/make_finish.py (see README)
+const FINISH_STRENGTH = { plain: 1, pattern: 1.5, foil: 1, scales: 1.5, webs: 1.5 };
 // The thin outline (stroke) on custom colours: a darker version of the frame colour, 80% see-through
 // (over the card's own base).
 const STROKE_DARKEN = 0.6; // outline brightness compared to the frame colour
