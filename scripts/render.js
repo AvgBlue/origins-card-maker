@@ -430,6 +430,12 @@ export async function drawFinishPreview(target, { type, form, frameColor, frameC
   ctx.drawImage(layer, 0, 0, width, height);
 }
 
+// The set line printed on the Art card (e.g. "M&L #013"); the slab label has its own, longer one
+// (setLine, e.g. "Myths & Legends Alpha Edition"). Older cards had only setLine, used for both.
+function cardSetLine(s) {
+  return (s.cardSetLine ?? s.setLine ?? "").toUpperCase();
+}
+
 // ---------- the card ----------
 async function renderCard(s) {
   const type = s.type === "spell" ? "spell" : "unit";
@@ -553,6 +559,12 @@ async function renderCard(s) {
     if (standard && !inspectMask && bg && s.infoPanel !== false) {
       ag.clearRect(0, Y(panelTop), CARD_W, CARD_H);
     }
+    // normal border: no art under the border itself, so its see-through outline (STROKE_ALPHA)
+    // shows the card's base, not the artwork running out past the window
+    if (!thin && frame) {
+      ag.globalCompositeOperation = "destination-out";
+      ag.drawImage(frame, OX, OX, QUAD_W, QUAD_H);
+    }
     g.drawImage(art, 0, 0);
   }
 
@@ -652,7 +664,7 @@ async function renderCard(s) {
     // card info block, as on the printed full-art promos
     const ci = L.artView.cardInfo;
     const lines = [
-      (s.setLine || "").toUpperCase(),
+      cardSetLine(s),
       s.illustrator ? `ILLUS // ${s.illustrator}` : "",
       s.footer || "",
     ];
@@ -668,7 +680,7 @@ async function renderCard(s) {
   } else if (inspect) {
     // credits on the bottom border, set symbol on the right
     const c = L.inspect.credits;
-    const lines = [(s.setLine || "").toUpperCase(), s.illustrator ? `ILLUS // ${s.illustrator}` : "", s.footer || ""];
+    const lines = [cardSetLine(s), s.illustrator ? `ILLUS // ${s.illustrator}` : "", s.footer || ""];
     g.font = `700 ${U(c.font)}px Montserrat, sans-serif`;
     g.textAlign = "left";
     g.textBaseline = "middle";
