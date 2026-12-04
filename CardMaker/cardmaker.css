@@ -484,8 +484,10 @@ hr {
     text-transform: uppercase;
 }
 /* Side by side on (wide screens only, set by script.js): both forms, captioned, each with its own
-   switches; below them only the Side by side switch stays. Otherwise one card, picked with the switch. */
-.card-column.both .form-switch, .card-column.both .form-controls { display: none; }
+   Download; below them one row: Side by side, Slab + Edit, Frame break. Otherwise one card, picked
+   with the switch. */
+.card-column.both .form-switch, .card-column.both .form-controls .card-download { display: none; }
+.card-column.both .card-controls { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .card-column.both .art-controls, .card-column.both .info-controls { display: flex; }
 .card-column.both .card-caption { display: block; }
 .card-column:not(.both) #resultDivArt { display: none; }

@@ -25,8 +25,8 @@
         <div class="divider-div">
             <div class="card-column">
             <!-- Below the card: the Info / Art switch (always shown), the Side by side switch (wide screens),
-                 and the switches of the form shown: Slab + Edit, Frame break, Download. With both forms
-                 side by side, each card has these under it instead. -->
+                 and Slab + Edit, Frame break (one switch each for both forms) and Download. With both
+                 forms side by side, each card has its own Download under it and the rest stay here. -->
             <div class="card-controls">
             <div class="card-controls-row">
             <div class="form-switch" title="Swap the card between its Info form (rules and stats) and its Art form (logo and credits)">
@@ -44,16 +44,16 @@
             </div>
             <div class="card-controls-row form-controls">
                 <div class="slab-group">
-                    <label class="slab-switch" title="Show the card shown in the game's graded collector slab">
+                    <label class="slab-switch" title="Show the cards in the game's graded collector slab (Info and Art)">
                         <span class="form-switch-label">Slab</span>
-                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" data-form="current" aria-label="Slab" onchange="setSlab(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
+                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" data-form="current" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
                     </label>
                     <button type="button" class="default-button slab-edit" title="Card details: the slab's label, the edition badges, credits and rarity" onclick="selectSlab()">Edit</button>
                 </div>
                 <div class="break-group">
-                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the card shown (on Info it goes over the border but stays behind the text box)">
+                    <label class="slab-switch break-switch" title="Let the character break out of the frame (on Info it goes over the border but stays behind the text box)">
                         <span class="form-switch-label">Frame break</span>
-                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" data-form="current" aria-label="Frame break" onchange="setFrameBreak(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
+                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" data-form="current" aria-label="Frame break" onchange="setFrameBreak(this.checked)"><span class="form-switch-knob"></span></span>
                     </label>
                 </div>
                 <button type="button" class="default-button card-pill card-download" title="Save the card shown as a PNG" onclick="downloadCard()">Download</button>
@@ -70,18 +70,6 @@
                 <div class="card-caption">Info</div>
                 <canvas id="cardImage" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
                 <div class="info-controls">
-                <div class="slab-group">
-                    <label class="slab-switch" title="Show the Info card in the game's graded collector slab">
-                        <span class="form-switch-label">Slab</span>
-                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" data-form="info" aria-label="Slab" onchange="setSlab(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
-                    </label>
-                </div>
-                <div class="break-group">
-                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the Info card">
-                        <span class="form-switch-label">Frame break</span>
-                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" data-form="info" aria-label="Frame break" onchange="setFrameBreak(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
-                    </label>
-                </div>
                 <button type="button" class="default-button card-pill card-download" title="Save the Info card as a PNG" onclick="downloadCard('info')">Download</button>
                 </div>
             </div>
@@ -90,19 +78,6 @@
                 <div class="card-caption">Art</div>
                 <canvas id="cardImageArt" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
                 <div class="art-controls">
-                <div class="slab-group">
-                    <label class="slab-switch" title="Show the Art card in the game's graded collector slab">
-                        <span class="form-switch-label">Slab</span>
-                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" data-form="art" aria-label="Slab" onchange="setSlab(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
-                    </label>
-                    <button type="button" class="default-button slab-edit" title="Card details: the slab's label, the edition badges, credits and rarity" onclick="selectSlab()">Edit</button>
-                </div>
-                <div class="break-group">
-                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the Art card">
-                        <span class="form-switch-label">Frame break</span>
-                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" data-form="art" aria-label="Frame break" onchange="setFrameBreak(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
-                    </label>
-                </div>
                 <button type="button" class="default-button card-pill card-download" title="Save the Art card as a PNG" onclick="downloadCard('art')">Download</button>
                 </div>
             </div>

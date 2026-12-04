@@ -100,14 +100,13 @@ function updateResult() {
   // a slabbed card is taller: let the card boxes shrink so it still fits the window
   const slabShown = both ? cardSettings.slab || cardSettings.slabInfo : art ? cardSettings.slab : cardSettings.slabInfo;
   document.querySelector(".card-pair").classList.toggle("has-slab", slabShown);
-  // each switch is for one form (data-form="info" / "art"), or the form shown ("current")
   const sync = (selector, value) => document.querySelectorAll(selector).forEach((t) => {
-    const on = !!value(formOf(t.dataset.form));
+    const on = !!value();
     t.checked = on;
     t.closest(".slab-switch").classList.toggle("is-on", on);
   });
-  sync(".slab-toggle", (f) => (f === "art" ? cardSettings.slab : cardSettings.slabInfo));
-  sync(".break-toggle", (f) => (f === "art" ? cardSettings.frameBreakArt : cardSettings.frameBreak));
+  sync(".slab-toggle", () => cardSettings.slab); // one switch for both forms
+  sync(".break-toggle", () => cardSettings.frameBreak);
   requestRender();
 }
 
@@ -116,9 +115,6 @@ function resetPanelColor() {
   $("panelColor").value = $("panelColor").defaultValue;
   updateResult();
 }
-
-// the form a switch is for: "info", "art", or the form shown ("current")
-const formOf = (form) => (form === "info" || form === "art" ? form : $("cardForm").value === "art" ? "art" : "info");
 
 // Frame break switches by the cards: one setting for both forms, so swapping Info / Art keeps it
 // (hidden #frameBreak and #frameBreakArt stay in step; saved files keep both fields)
