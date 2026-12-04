@@ -1,7 +1,7 @@
 // Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io
 // The editor, popups, import/export and drag & drop follow his code; the card itself is drawn by
 // ../scripts/render.js from layers extracted from the Origins TCG client.
-import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, LAYOUT_NAMES } from "../scripts/render.js";
+import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES } from "../scripts/render.js";
 
 
 // Stores the image sources for the card: data URLs from uploads (the starting art is Dracula's
@@ -23,6 +23,7 @@ let cardSettings = {
   frameColor: document.getElementById("frameColor").defaultValue,
   frameColor2: document.getElementById("frameColor2").defaultValue, // two-tone: black = one colour
   frameFinish: "plain",
+  finishStrength: FINISH_STRENGTH.plain, // the Strength slider; reset to the finish's default when it changes
 };
 
 // For change detection and rendering the card
@@ -379,7 +380,7 @@ async function exportCard() {
         description: { raw: val("description", "") },
         alignment: val("alignment", "none"),
         legendary: chk("legendary"),
-        frame: { color: cardSettings.frameColor, color2: cardSettings.frameColor2, finish: cardSettings.frameFinish, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), panelColor: val("panelColor", "#250f39"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
+        frame: { color: cardSettings.frameColor, color2: cardSettings.frameColor2, finish: cardSettings.frameFinish, finishStrength: cardSettings.finishStrength, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), panelColor: val("panelColor", "#250f39"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
         images: {
           main: {
             file: imageRef(imagesBase64.mainImage, "main.png"),
@@ -499,6 +500,7 @@ async function importCardFile(file) {
     cardSettings.frameColor2 = isHexColor(frame.color2) ? frame.color2 : $("frameColor2").defaultValue; // older files: black
     setVal("frameColor2", cardSettings.frameColor2);
     cardSettings.frameFinish = Object.hasOwn(FRAME_FINISHES, frame.finish) ? frame.finish : "plain";
+    setFinishStrength(finishStrength(cardSettings.frameFinish, frame.finishStrength)); // older files: the default
     // older files: "view: inspect", or a full-art card with no stats and no rules text, was the Art form
     const oldArt = frame.view === "inspect" || (frame.fullArt && stats.showCostPower === false && !((card.description || {}).raw || "").trim());
     setVal("cardForm", frame.form === "art" || (!frame.form && oldArt) ? "art" : "info");
@@ -766,6 +768,19 @@ $("frameColor2").addEventListener("change", (event) => {
   updateResult();
 });
 
+// Finish strength slider: the number follows the slider while dragging, the frame is re-tinted when
+// it is let go (re-tinting the full-size frame on every step would stutter)
+function setFinishStrength(value) {
+  cardSettings.finishStrength = finishStrength(cardSettings.frameFinish, value);
+  $("finishStrength").value = cardSettings.finishStrength;
+  $("finishStrengthValue").textContent = cardSettings.finishStrength.toFixed(1);
+}
+$("finishStrength").addEventListener("input", (e) => { $("finishStrengthValue").textContent = Number(e.target.value).toFixed(1); });
+$("finishStrength").addEventListener("change", (e) => {
+  setFinishStrength(e.target.value);
+  updateResult();
+});
+
 $("selectFinishButton").addEventListener("click", () => {
   const options = $("finishOptions");
   const settings = { ...cardSettings, frameColor: $("frameColor").value };
@@ -785,6 +800,7 @@ $("selectFinishButton").addEventListener("click", () => {
     button.addEventListener("click", () => {
       cardSettings.frameColor = settings.frameColor;
       cardSettings.frameFinish = finish;
+      setFinishStrength(FINISH_STRENGTH[finish]); // a new finish starts at its own default strength
       updateResult();
       closePopup("finishSelectPopup");
     });

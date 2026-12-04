@@ -310,7 +310,16 @@ async function drawRules(g, text, outline = false, R = L.rules) {
 // rainbow swirls are already strong, so it is recoloured more gently. Each channel is mapped on its
 // own, so the foil keeps its iridescent highlights.
 // scales / webs: made from tools/finish_sources/ with tools/make_finish.py (see README)
-const FINISH_STRENGTH = { plain: 1, pattern: 1.5, foil: 1, scales: 1.5, webs: 1.5 };
+// Each finish's default; the editor's Strength slider (0-3) starts at it and can change it per card.
+export const FINISH_STRENGTH = { plain: 1, pattern: 1.5, foil: 1, scales: 1.5, webs: 1.5 };
+export const MAX_FINISH_STRENGTH = 3;
+// a card's strength: its own value (clamped to 0..3), or the finish's default
+export function finishStrength(finish, value) {
+  const n = Number(value);
+  return value !== undefined && value !== null && value !== "" && Number.isFinite(n)
+    ? Math.min(MAX_FINISH_STRENGTH, Math.max(0, Math.round(n * 10) / 10))
+    : FINISH_STRENGTH[finish] ?? 1;
+}
 // The thin outline (stroke) on custom colours: a darker version of the frame colour, 80% see-through
 // (over the card's own base).
 const STROKE_DARKEN = 0.6; // outline brightness compared to the frame colour
@@ -320,8 +329,8 @@ const STROKE_ALPHA = 0.2;  // 20% opaque = 80% transparent
 // Two-tone: the frame's darker detail (pattern lines, scale / web outlines, edge shading) fades toward
 // the second colour instead of black. Black, the default, is the plain one-colour look.
 const tintCache = new Map();
-function tintFrame(frame, color, stroke, finish, color2 = "#000000", width = frame.width, height = frame.height) {
-  const strength = FINISH_STRENGTH[finish] ?? 2;
+function tintFrame(frame, color, stroke, finish, color2 = "#000000", strengthValue, width = frame.width, height = frame.height) {
+  const strength = finishStrength(finish, strengthValue);
   const dark = isHexColor(color2) ? color2 : "#000000";
   const key = `${frame.src}|${color}|${dark}|${stroke ? 1 : 0}|${strength}|${width}x${height}`;
   if (!tintCache.has(key)) {
@@ -416,7 +425,7 @@ export async function drawFinishPreview(target, { type, form, frameColor, frameC
   ctx.fillStyle = thin && form === "art" ? frameHex(frameColor) : FRAME_BG;
   ctx.fillRect(0, 0, width, height);
   ctx.globalCompositeOperation = "source-over";
-  const layer = tintFrame(frame, frameHex(frameColor), stroke, finish, frameColor2, width, height);
+  const layer = tintFrame(frame, frameHex(frameColor), stroke, finish, frameColor2, undefined, width, height);
   ctx.drawImage(layer, 0, 0, width, height);
 }
 
@@ -499,7 +508,7 @@ export async function renderCard(s) {
     g.fillRect(0, 0, CARD_W, CARD_H);
     g.globalCompositeOperation = "source-over";
   }
-  const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask, finish, s.frameColor2) : frame;
+  const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask, finish, s.frameColor2, s.finishStrength) : frame;
   // The thin (low-profile) frame sits behind the artwork on both forms, so the art covers it where
   // the style's window reaches (Ghost, NoFrame) and both forms show the same border.
   if (thin && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
