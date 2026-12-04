@@ -618,6 +618,17 @@ async function renderCard(s) {
     } else if (inspect) {
       pg.clearRect(0, Y(panelTop), CARD_W, CARD_H);
     }
+    // Info form: no frame break over the border beside the text box. From the row where the text
+    // box reaches its full width down, the character is cut across the whole card, so the border
+    // there stays clean (above it, around the text box's chamfered top, it still breaks out)
+    if (!artForm && infoPanelMask) {
+      const fullRow = panelFullWidthRow(infoPanelMask);
+      if (fullRow != null) {
+        pg.globalCompositeOperation = "destination-out";
+        pg.fillRect(0, OX + fullRow * QUAD_H, CARD_W, CARD_H);
+      }
+    }
+    pg.globalCompositeOperation = "source-over";
     g.drawImage(pop, 0, -rise);
     if (rise) out.frameBreak = { canvas: pop, rise };
     // Info form: the text box goes back over the character (solid on Standard, as see-through as
@@ -766,6 +777,29 @@ async function renderCard(s) {
   }
   if (s.slab) out.cardShape = shape; // for renderSlab: the card's own outline, which its overlay leaves alone
   return out;
+}
+
+// Where a panel mask reaches its full width (below its chamfered top corners), as a fraction of the
+// mask's height (the mask is square and spans the card's height); cached per mask
+const panelRows = new Map();
+function panelFullWidthRow(mask) {
+  if (!panelRows.has(mask.src)) {
+    const n = 512;
+    const c = canvas(n, n);
+    const cg = c.getContext("2d");
+    cg.drawImage(mask, 0, 0, n, n);
+    const a = cg.getImageData(0, 0, n, n).data;
+    const widths = [];
+    for (let y = 0; y < n; y++) {
+      let left = -1, right = -1;
+      for (let x = 0; x < n; x++) if (a[(y * n + x) * 4 + 3] > 127) { if (left < 0) left = x; right = x; }
+      widths.push(left < 0 ? 0 : right - left + 1);
+    }
+    const max = Math.max(...widths);
+    const row = max ? widths.findIndex((w) => w >= max * 0.98) : -1;
+    panelRows.set(mask.src, row < 0 ? null : row / n);
+  }
+  return panelRows.get(mask.src);
 }
 
 // The game's card-name style (TMP name field, Font_Body_Montserrat-Black): white with a soft
