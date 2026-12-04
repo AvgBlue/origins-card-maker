@@ -54,11 +54,12 @@ const FRAME_BG = "rgb(37,15,57)";
 const L = {
   mana: { x: -0.564, y: 0.872, size: 0.384, sizeLegendary: 0.59, font: 3.3 * PT, spacing: -0.05, shadow: 0 },
   power: { icon: { x: -0.21, y: -0.827, w: 0.209, h: 0.2915 }, textRight: -0.33, y: -0.811, font: 3.6 * PT },
-  // power / health underlay (card units), from the game's material: _UnderlayOffset (0.7, -0.6) and
-  // _UnderlayDilate 0.15, times _ScaleRatioC 0.583 and _GradientScale 21 atlas texels, at 100 texels per
-  // em (Montserrat-Bold SDF point size), times the number's em (L.power.font)
-  // off by default: drawn as a thin offset copy it shows as stepped double edges beside the outline
-  statShadow: { x: 0, y: 0, w: 0 },
+  // power / health numbers as the game's TMP material draws them (Montserrat-Bold Atlas Material:
+  // _FaceDilate 0.2, _OutlineWidth 0.2, _UnderlayDilate 0.15, _UnderlayOffset 0.7 / -0.6, with
+  // _ScaleRatioA 0.952 / C 0.583, _GradientScale 21, 100 texels per em), in em of the number's size,
+  // measured out from the plain glyph edge: the white face reaches 0.02, the dark outline 0.06, and
+  // the dark underlay (the outlined shape, nearly) 0.058, pushed 0.086 em right and 0.073 em down
+  statText: { face: 0.02, outline: 0.06, underlay: 0.058, dx: 0.086, dy: 0.073 },
   health: { icon: { x: 0.23, y: -0.826, w: 0.2244, h: 0.2112 }, textLeft: 0.32, y: -0.811, font: 3.6 * PT },
   name: { y: 0.1, w: 1.22, font: 1.05 * PT, plateW: 1.0 },
   separator: { y: -0.105, w: 1.036, h: 0.0264 },
@@ -816,17 +817,14 @@ async function renderCard(s) {
       // the panel or the art, with their own dark outline
       place(g, power, L.power.icon.x, L.power.icon.y, L.power.icon.w, L.power.icon.h);
       place(g, health, L.health.icon.x, L.health.icon.y, L.health.icon.w, L.health.icon.h);
-      // the game's material (Montserrat-Bold Atlas Material) gives the numbers a dark outline and a
-      // dark underlay pushed right and down (_UnderlayOffset 0.7, -0.6); s.statTune: the editor's
-      // shadow sliders (right, down, thickness)
-      const st = s.statTune || {};
-      const dx = U(st.statShadowX ?? L.statShadow.x), dy = U(st.statShadowY ?? L.statShadow.y);
-      const sw = U(st.statShadowW ?? L.statShadow.w), ow = U(0.042);
-      g.font = `700 ${U(L.power.font)}px Montserrat, sans-serif`;
+      // see L.statText: underlay, then outline, then the (slightly bolder) white face
+      const em = U(L.power.font), T = L.statText, ink = "#05000a";
+      g.font = `700 ${em}px Montserrat, sans-serif`;
       g.textBaseline = "middle";
       const stat = (text, x, y) => {
-        if (dx || dy || sw) outlined(g, text, x + dx, y + dy, "#05000a", "#05000a", sw);
-        outlined(g, text, x, y, "#fff", "#05000a", ow);
+        outlined(g, text, x + T.dx * em, y + T.dy * em, ink, ink, 2 * T.underlay * em);
+        outlined(g, text, x, y, ink, ink, 2 * T.outline * em);
+        outlined(g, text, x, y, "#fff", "#fff", 2 * T.face * em);
       };
       g.textAlign = "right";
       stat(String(s.power ?? ""), X(L.power.textRight), Y(L.power.y));
