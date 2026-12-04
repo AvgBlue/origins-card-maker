@@ -68,13 +68,13 @@ const L = {
   artView: {
     // Positions measured from in-game slab captures of art-view cards (Ali Baba, Heroic Charge).
     nameY: -0.40, plateW: 1.44,
-    edition: { y: -0.79, w: 0.375, h: 0.094, font: 0.052 }, // 25% bigger and a little lower than the promo measurement
-    // the Info card's edition badge: between power and health, under their icons (in-game slab capture)
-    infoEdition: { y: -0.818, w: 0.34, h: 0.085, font: 0.047 },
+    // The edition badge: one element in the game (the frame skin's SPR_Edition), the same on the Info
+    // and Art forms: unit frames x 0, y -0.81 (on Info between power and health, under their icons)
+    edition: { x: 0, y: -0.81, w: 0.375, h: 0.094, font: 0.052, spacing: 0.012 },
     // Spells: the frame skins (CF00000_S_* vs CF00000_M_*) move the badge, credits and rarity, on both
     // forms. Their FrameOffset is rotated so the prefab's x is mirrored: SPR_Edition (-0.141, -0.73) is
-    // x +0.141 on the card, in the indent at the bottom of the spell text box, right of centre (unit:
-    // 0, -0.81); TMP-CardInfo centre x -0.1, y -0.871 (unit -0.38, -0.9); SPR_Rarity y -0.86 (unit -0.89)
+    // x +0.141 on the card, in the indent at the bottom of the spell text box, right of centre;
+    // TMP-CardInfo centre x -0.1, y -0.871 (unit -0.38, -0.9); SPR_Rarity y -0.86 (unit -0.89)
     spell: { editionX: 0.141, editionY: -0.73, creditsDx: 0.28, creditsDy: 0.029, rarityDy: 0.03 },
     cardInfo: { x: -0.665, y: [-0.825, -0.868, -0.911], font: 0.032 },
     // the art sits inside a thin border that follows the card shape
@@ -703,27 +703,27 @@ async function renderCard(s) {
     }
   }
 
-  // 8a. edition badge (the game's SPR_Edition pill): on the Art card above the credits, on the Info
-  //     card between power and health; a spell has it in the indent at the bottom of its text box,
-  //     where the game puts it (each form has its own switch in Card Details)
+  // 8a. edition badge (the game's SPR_Edition pill): one element, at the same place and size on both
+  //     forms (each form has its own switch in Card Details); a spell has it in the indent at the
+  //     bottom of its text box
   if (editionBadge) {
     const spell = type === "spell" ? L.artView.spell : null;
-    const size = artForm ? L.artView.edition : L.artView.infoEdition;
-    const e = spell ? { ...size, y: spell.editionY } : size;
-    const ex = spell ? spell.editionX : 0;
+    const e = L.artView.edition;
+    const ex = spell ? spell.editionX : e.x;
+    const ey = spell ? spell.editionY : e.y;
     const pill = canvas(U(e.w), U(e.h));
     const pg = pill.getContext("2d");
     pg.drawImage(editionBadge, 0, 0, pill.width, pill.height);
     pg.globalCompositeOperation = "source-in";
     pg.fillStyle = "rgba(24,22,30,0.92)";
     pg.fillRect(0, 0, pill.width, pill.height);
-    g.drawImage(pill, X(ex) - pill.width / 2, Y(e.y) - pill.height / 2);
+    g.drawImage(pill, X(ex) - pill.width / 2, Y(ey) - pill.height / 2);
     g.font = `800 ${U(e.font)}px Montserrat, sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#fff";
-    g.letterSpacing = `${U(artForm ? 0.006 : 0.012)}px`;
-    g.fillText(s.edition.toUpperCase(), X(ex), Y(e.y) + U(0.003));
+    g.letterSpacing = `${U(e.spacing)}px`;
+    g.fillText(s.edition.toUpperCase(), X(ex), Y(ey) + U(0.003));
     g.letterSpacing = "0px";
   }
 
