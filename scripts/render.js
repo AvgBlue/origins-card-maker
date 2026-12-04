@@ -75,7 +75,8 @@ const L = {
     // forms. Their FrameOffset is rotated so the prefab's x is mirrored: SPR_Edition (-0.141, -0.73) is
     // x +0.141 on the card, in the indent at the bottom of the spell text box, right of centre;
     // TMP-CardInfo centre x -0.1, y -0.871 (unit -0.38, -0.9); SPR_Rarity y -0.86 (unit -0.89)
-    spell: { editionX: 0.141, editionY: -0.73, creditsDx: 0.28, creditsDy: 0.029, rarityDy: 0.03 },
+    // (nudged 0.012 up and left by eye: x 0.129, y -0.718)
+    spell: { editionX: 0.129, editionY: -0.718, creditsDx: 0.28, creditsDy: 0.029, rarityDy: 0.03 },
     cardInfo: { x: -0.665, y: [-0.825, -0.868, -0.911], font: 0.032 },
     // the art sits inside a thin border that follows the card shape
     border: 0.035,
