@@ -309,7 +309,7 @@ async function drawRules(g, text, outline = false, R = L.rules) {
 // 2 = the pattern lines stand out clearly on any colour). Each finish has its own: the foil's
 // rainbow swirls are already strong, so it is recoloured more gently. Each channel is mapped on its
 // own, so the foil keeps its iridescent highlights.
-const FINISH_STRENGTH = { plain: 2, pattern: 2, foil: 1 };
+const FINISH_STRENGTH = { plain: 2, pattern: 1.5, foil: 1 };
 // The thin outline (stroke) on custom colours: a darker version of the frame colour, 80% see-through
 // (over the card's own base).
 const STROKE_DARKEN = 0.6; // outline brightness compared to the frame colour
