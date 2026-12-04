@@ -377,7 +377,8 @@ hr {
 .frame-controls input { width: 30px; height: 30px; padding: 1px; }
 #localServerNotice { color: white; text-align: center; }
 #localServerNotice a { color: #8ed7ff; }
-.finish-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 2vw, 24px); }
+/* as many finishes per row as fit (all five on a computer, fewer on a phone) */
+.finish-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 40%), 1fr)); gap: clamp(6px, 2vw, 24px); }
 .finish-option {
     display: flex;
     flex-direction: column;
