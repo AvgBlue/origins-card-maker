@@ -26,8 +26,7 @@ Open `CardMaker/index.html` through a local web server: run `python3 tools/serve
 python3 -m venv .venv && .venv/bin/pip install UnityPy numpy texture2ddecoder
 .venv/bin/python tools/extract_assets.py            # art masks, icons, fonts, text icons + the starting art
 .venv/bin/python tools/render_frames.py             # the grey frame layers (recoloured in the editor)
-.venv/bin/python tools/make_finish.py tools/finish_sources/scales.png scales --scale 0.8 --amount 0.45   # extra finishes from images
-.venv/bin/python tools/make_finish.py tools/finish_sources/webs.webp webs --scale 0.8 --amount 0.6
+.venv/bin/python tools/make_finish.py tools/finish_sources/scales.png scales   # an extra finish from any image
 .venv/bin/python tools/render_slab.py               # graded slab layers + label layout
 ```
 
