@@ -18,7 +18,6 @@ starting image):
 All extracted files are (c) Koin Games. They are for personal fan use.
 """
 import json
-import os
 import re
 import struct
 import sys

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io -->
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&family=Bangers&family=Creepster&family=Cinzel+Decorative:wght@900&family=Luckiest+Guy&display=block" rel="stylesheet">
     <link href="../css/fonts.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
     <link href="cardmaker.css" rel="stylesheet">
     <script src="script.js" type="module"></script>
 </head>
@@ -284,12 +284,13 @@
             <b>Alt</b>: the normal border; a full window with a small text strip.</p>
             <p>On the Info card every style except Standard puts the rules text on a see-through text box; the slider next to Style sets how see-through it is. On the Art card the thin-border styles use a bigger name logo, like the printed promos.</p>
             <h2>Frame Colour, Finish and Text Box:</h2>
-            <p><b>Frame color</b> recolours the border, applied when the colour picker closes. With the thin border it also fills the margin around the art, and the card's outline is a darker, see-through version of it. <b>Select Finish</b> previews Plain, Pattern and Foil in that colour; click one to use it.</p>
+            <p><b>Frame color</b> recolours the border, applied when the colour picker closes. With the thin border it also fills the margin around the art, and the card's outline is a darker, see-through version of it. <b>Select Finish</b> previews Plain, Pattern, Foil, Scales and Webs in that colour; click one to use it. <b>Strength</b> sets how strongly the finish shows (0 = flat colour); picking a finish puts it back to that finish's default.</p>
+            <p>The second colour next to the frame colour makes a two-tone frame: the frame's darker detail (pattern lines, scale and web outlines, edge shading) takes that colour. Black is the normal one-colour look.</p>
             <p><b>Text box</b> sets the colour of the Info card's text box (solid on Standard, see-through on the other styles). The button next to it puts back the game's dark purple.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency; the button next to it resets it.</p>
             <p>Turn on the <b>Slab</b> switch under the Art card (or below the card while it shows Art) to show the Art card in the game's graded slab. The Info card never goes in the slab.</p>
-            <p>The <b>Edit</b> button next to that switch opens Card Details. <i>Slab label</i> picks the label (Holo, White or Black) and its text: the tier line, the set line, the serial printed sideways, the grade and its label; the card name comes from Name. <i>Art card details</i> holds the illustrator, footer and edition text printed on the Art card, the <b>Edition badge</b> on/off switch and the <b>Footer color</b>. On a wide screen Card Details opens over the Info card, so you can watch the Art card change as you type.</p>
+            <p>The <b>Edit</b> button next to that switch opens Card Details. <i>Slab label</i> picks the label (Holo, White, Black or Black Holo) and its text: the tier line, the set line, the serial printed sideways, the grade and its label; the card name comes from Name. <i>Art card details</i> holds the illustrator, footer and edition text printed on the Art card, the <b>Edition badge</b> on/off switch and the <b>Footer color</b>. On a wide screen Card Details opens over the Info card, so you can watch the Art card change as you type.</p>
             <h2>Download, Import and Export:</h2>
             <p><b>Download</b> saves the card shown as a PNG; on a wide screen each card has its own button. <b>Export</b> saves your card as a .origcard file with all its settings and uploaded images, so you can come back to it or share it. <b>Import</b> loads one back, and you can also drop a .origcard file onto the cards or the settings.</p>
             <h2>Credits:</h2>
