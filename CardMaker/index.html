@@ -147,7 +147,7 @@
                     <button class="default-button reset-button" title="Remove image" onclick="clearMainImage()"></button>
                 </div>
                 <div style="display: flex; justify-content: space-evenly;">
-                    <label for="frameBreakImage" class="default-button" title="Applies to the Art form" style="width: 162px; margin-right: 8px;">Upload Frame Break</label>
+                    <label for="frameBreakImage" class="default-button" title="The same picture as the art with its background removed, same size: it lies over the art and moves with it (both forms)" style="width: 162px; margin-right: 8px;">Upload Frame Break</label>
                     <input type="file" id="frameBreakImage" name="frameBreakImage" accept="image/*" style="display: none;" onchange="frameBreakImageChange(event)">
                     <button class="default-button reset-button" title="Remove frame break" onclick="clearFrameBreakImage()"></button>
                 </div>
@@ -283,9 +283,13 @@
             <p><b>Upload Image</b> sets the card's art; drag the card to move it and use the slider to zoom. A square image of the full character works best. <b>Upload Frame Break</b> takes a transparent image with only the parts of the character that should come out in front of the border (a tool like remove.bg helps). <b>Upload Name Image</b>, in the name section, is the Art card's logo. The button next to each one removes it.</p>
             <p>You can also drag an image file over the cards: three zones appear, and the image goes where you drop it. Top: frame break. Middle: the card's art. Bottom: the name image. On a wide screen the zones cover both cards.</p>
             <p>The <b>Frame break</b> switch below the card turns it on or off for both forms (it starts on). On the Info card the character breaks out over the border but stays behind the text box, like in the game.</p>
+            <p><b>How to make a frame break:</b> the frame break image is laid exactly over the card's art, at the same size and place, so it has to come from the same picture.<br>
+            1. Upload your picture with <b>Upload Image</b>.<br>
+            2. Run the same picture through a background remover (like remove.bg) and upload the result with <b>Upload Frame Break</b>. Don't crop or resize it: it must be the same size as the art, or it won't line up.<br>
+            3. Drag and zoom the art to place the character. The frame break moves and zooms with it; it has no position of its own.</p>
             <h2>Info and Art:</h2>
             <p>Like the game, every card has two forms. <b>Info</b> is the card you play: the name in the game's title style, the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: your name logo or styled name, no rules or stats, the set, illustrator and footer lines from Edit at the bottom with the rarity symbol (pick it under Rarity in Edit) on the right, and the edition badge.</p>
-            <p>Flip between them with the Info / Art switch below the card. On a wide screen, turn on <b>Side by side</b> to see both forms next to each other, each with its own switches and Download button.</p>
+            <p>Flip between them with the Info / Art switch below the card. On a wide screen, turn on <b>Side by side</b> to see both forms next to each other, each with its own Download button.</p>
             <h2>Style:</h2>
             <p><b>Style</b> picks one of the game's card styles: a border, and how far the art reaches under it.</p>
             <p><b>Standard</b>: the normal border, with the art in the top window above a solid text box.<br>
