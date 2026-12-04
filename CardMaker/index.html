@@ -151,15 +151,12 @@
                 </div>
                 <input type="range" id="imageZoom" name="imageZoom" min="-50" max="150" value="0" class="default-slider" style="width: 200px;" title="Image zoom (drag the card to move the image)" oninput="updateResult()">
                 <hr>
+                <!-- the frame colour, and the second colour for its darker detail (two-tone; black = one colour) -->
                 <div class="frame-controls">
-                    <label for="frameColor">Frame color:</label>
-                    <input type="color" id="frameColor" class="default-input" value="#ffffff">
+                    <label for="frameColor">Frame colors:</label>
+                    <input type="color" id="frameColor" class="default-input" value="#ffffff" title="Frame colour">
+                    <input type="color" id="frameColor2" class="default-input" value="#000000" title="Second colour, for two-tone frames: the frame's darker detail (pattern lines, scale and web outlines, edge shading) takes this colour. Black is the normal one-colour look">
                     <button id="selectFinishButton" type="button" class="default-button">Select Finish</button>
-                </div>
-                <div class="frame-controls">
-                    <label for="frameColor2">Second color:</label>
-                    <input type="color" id="frameColor2" class="default-input" value="#000000" title="Two-tone frames: the frame's darker detail (pattern lines, scale and web outlines, edge shading) takes this colour. Black is the normal one-colour look">
-                    <button class="default-button reset-button" title="Back to black (one colour)" onclick="resetFrameColor2()"></button>
                 </div>
                 <!-- the form shown on phones (Info / Art switch below the card) -->
                 <input type="hidden" id="cardForm" name="cardForm" value="info">

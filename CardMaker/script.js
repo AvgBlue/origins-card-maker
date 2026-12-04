@@ -737,7 +737,6 @@ Object.assign(window, {
   setForm,
   setSlab,
   setFrameBreak,
-  resetFrameColor2,
   resetPanelColor,
   selectSlab,
   closePopup,
@@ -766,11 +765,6 @@ $("frameColor2").addEventListener("change", (event) => {
   cardSettings.frameColor2 = event.target.value;
   updateResult();
 });
-// second frame colour back to black (the one-colour look)
-function resetFrameColor2() {
-  $("frameColor2").value = cardSettings.frameColor2 = $("frameColor2").defaultValue;
-  updateResult();
-}
 
 $("selectFinishButton").addEventListener("click", () => {
   const options = $("finishOptions");
