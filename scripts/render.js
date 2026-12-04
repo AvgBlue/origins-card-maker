@@ -71,6 +71,10 @@ const L = {
     edition: { y: -0.79, w: 0.375, h: 0.094, font: 0.052 }, // 25% bigger and a little lower than the promo measurement
     // the Info card's edition badge: between power and health, under their icons (in-game slab capture)
     infoEdition: { y: -0.818, w: 0.34, h: 0.085, font: 0.047 },
+    // a spell's Info badge: the game's own place for it, in the indent at the bottom of the spell text
+    // box (SPR_Edition in the spell frame skins CF00000_S_*: x -0.141, y -0.73; the unit skins have
+    // x 0, y -0.81), at the unit badge's size
+    spellEdition: { x: -0.141, y: -0.73, w: 0.34, h: 0.085, font: 0.047 },
     cardInfo: { x: -0.665, y: [-0.825, -0.868, -0.911], font: 0.032 },
     // the art sits inside a thin border that follows the card shape
     border: 0.035,
@@ -686,26 +690,24 @@ async function renderCard(s) {
   }
 
   // 8a. edition badge (the game's SPR_Edition pill): on the Art card above the credits, on the Info
-  //     card between power and health, or for a spell (no stats) where the Art card has it (each
-  //     form has its own switch in Card Details)
+  //     card between power and health, or for a spell (no stats) in the indent at the bottom of its
+  //     text box, where the game puts it (each form has its own switch in Card Details)
   if (editionBadge) {
-    // a spell has no stats: its Info badge sits where the game puts it on the Art card, on the edge
-    // of the text box and the bottom border
-    const artPlace = artForm || type === "spell";
-    const e = artPlace ? L.artView.edition : L.artView.infoEdition;
+    const e = artForm ? L.artView.edition : type === "spell" ? L.artView.spellEdition : L.artView.infoEdition;
+    const ex = e.x ?? 0;
     const pill = canvas(U(e.w), U(e.h));
     const pg = pill.getContext("2d");
     pg.drawImage(editionBadge, 0, 0, pill.width, pill.height);
     pg.globalCompositeOperation = "source-in";
     pg.fillStyle = "rgba(24,22,30,0.92)";
     pg.fillRect(0, 0, pill.width, pill.height);
-    g.drawImage(pill, X(0) - pill.width / 2, Y(e.y) - pill.height / 2);
+    g.drawImage(pill, X(ex) - pill.width / 2, Y(e.y) - pill.height / 2);
     g.font = `800 ${U(e.font)}px Montserrat, sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#fff";
-    g.letterSpacing = `${U(artPlace ? 0.006 : 0.012)}px`;
-    g.fillText(s.edition.toUpperCase(), X(0), Y(e.y) + U(0.003));
+    g.letterSpacing = `${U(artForm ? 0.006 : 0.012)}px`;
+    g.fillText(s.edition.toUpperCase(), X(ex), Y(e.y) + U(0.003));
     g.letterSpacing = "0px";
   }
 
