@@ -158,6 +158,12 @@
                     <input type="color" id="frameColor2" class="default-input" value="#000000" title="Second colour, for two-tone frames: the frame's darker detail (pattern lines, scale and web outlines, edge shading) takes this colour. Black is the normal one-colour look">
                     <button id="selectFinishButton" type="button" class="default-button">Select Finish</button>
                 </div>
+                <!-- how strong the finish is (0 = flat colour); picking a finish sets it to that finish's default -->
+                <div class="frame-controls">
+                    <label for="finishStrength">Strength:</label>
+                    <input type="range" id="finishStrength" class="default-slider" min="0" max="3" step="0.1" value="1" title="Finish strength: 0 = flat colour, 1 = the game's own contrast, 3 = strongest. Picking a finish resets it to that finish's default" style="width: 130px; height: auto;">
+                    <span id="finishStrengthValue" class="slider-value">1.0</span>
+                </div>
                 <!-- the form shown on phones (Info / Art switch below the card) -->
                 <input type="hidden" id="cardForm" name="cardForm" value="info">
                 <div style="display: flex; justify-content: space-evenly; align-items: center;">

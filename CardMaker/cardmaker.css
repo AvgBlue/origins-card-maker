@@ -375,6 +375,7 @@ hr {
     gap: 8px;
 }
 .frame-controls input { width: 30px; height: 30px; padding: 1px; }
+.slider-value { color: #fff; font: 700 0.9rem 'Montserrat', sans-serif; min-width: 2.2em; text-align: left; }
 #localServerNotice { color: white; text-align: center; }
 #localServerNotice a { color: #8ed7ff; }
 /* as many finishes per row as fit (all of them on a computer, fewer on a phone) */
