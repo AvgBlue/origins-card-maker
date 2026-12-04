@@ -613,6 +613,7 @@ async function renderCard(s) {
     }
     g.drawImage(pop, 0, -rise);
     if (rise) out.frameBreak = { canvas: pop, rise };
+
   }
 
 
@@ -734,6 +735,7 @@ async function renderCard(s) {
       outlined(g, String(s.health ?? ""), X(L.health.textLeft), Y(L.health.y), "#fff", "#000", U(0.042));
     }
   }
+  if (s.slab) out.cardShape = shape; // for renderSlab: the card's own outline, which its overlay leaves alone
   return out;
 }
 
@@ -843,20 +845,22 @@ async function renderSlab(card, s) {
   if (card.frameBreak || card.nameLogo) {
     const cardLeft = L2.card.cx - QUAD_W / 2; // the card quad on the slab
     const cardTop = L2.card.cy - QUAD_H / 2;
-    g.save();
-    g.beginPath();
-    g.rect(0, 0, out.width, out.height);
-    g.rect(cardLeft, cardTop, QUAD_W, QUAD_H);
-    g.clip("evenodd"); // everything but the card
+    const over = canvas(out.width, out.height);
+    const og = over.getContext("2d");
     if (card.frameBreak) {
       const { canvas: pop, rise } = card.frameBreak;
-      g.drawImage(pop, cardLeft - OX, cardTop - OX - rise);
+      og.drawImage(pop, cardLeft - OX, cardTop - OX - rise);
     }
     if (card.nameLogo) {
       const { img, x, y, w, h } = card.nameLogo;
-      g.drawImage(img, cardLeft - OX + x, cardTop - OX + y, w, h);
+      og.drawImage(img, cardLeft - OX + x, cardTop - OX + y, w, h);
     }
-    g.restore();
+    // everything but the card itself: cut out its real shape (not its rectangle, whose rounded corners
+    // and margins hold the case's inner edge)
+    og.globalCompositeOperation = "destination-out";
+    if (card.cardShape) og.drawImage(card.cardShape, cardLeft, cardTop, QUAD_W, QUAD_H);
+    else og.fillRect(cardLeft, cardTop, QUAD_W, QUAD_H);
+    g.drawImage(over, 0, 0);
   }
   return out;
 }
