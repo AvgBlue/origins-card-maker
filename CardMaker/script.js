@@ -1,7 +1,7 @@
 // Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io
 // The editor, popups, import/export and drag & drop follow his code; the card itself is drawn by
 // ../scripts/render.js from layers extracted from the Origins TCG client.
-import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES, gradeName } from "../scripts/render.js";
+import { render, gameAsset, loadTextSprites, RULES_COLORS, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES, gradeName } from "../scripts/render.js";
 
 
 // Stores the image sources for the card: data URLs from uploads (the starting art is Dracula's
@@ -62,6 +62,7 @@ function updateResult() {
     offsetY,
     backgroundColor: $("transparentBg").checked ? $("backgroundColor").value : "transparent",
     slab: $("slab").checked,
+    slabInfo: $("slabInfo").checked,
     illustrator: $("illustrator").value,
     setLine: $("setLine").value,
     cardSetLine: $("cardSetLine").value,
@@ -71,11 +72,13 @@ function updateResult() {
     footer: $("footer").value,
     edition: $("edition").value,
     showEdition: $("showEdition").checked,
+    showEditionInfo: $("showEditionInfo").checked,
     slabLabel: $("slabLabel").value,
     infoPanel: true,
     border: $("border").value,
     layout: $("layout").value,
     frameBreak: $("frameBreak").checked,
+    frameBreakArt: $("frameBreakArt").checked,
     form: $("cardForm").value,
     rarity: $("rarity").value,
     panelOpacity: $("panelOpacity").value / 100,
@@ -86,19 +89,24 @@ function updateResult() {
   $("artFooterColor").value = cardSettings.artFooterColor ?? defaultArtColor;
   // keep the switches by the card in step with the settings
   const art = cardSettings.form === "art";
+  const both = showBothForms();
   $("formSwitch").checked = art;
   $("formSwitch").closest(".form-switch").classList.toggle("is-art", art);
   document.querySelector(".card-controls").classList.toggle("is-art", art);
+  document.querySelector(".card-column").classList.toggle("both", both);
+  $("sideBySideToggle").checked = sideBySide;
+  $("sideBySideToggle").closest(".slab-switch").classList.toggle("is-on", sideBySide);
   // a slabbed card is taller: let the card boxes shrink so it still fits the window
-  document.querySelector(".card-pair").classList.toggle("has-slab", cardSettings.slab && (art || showBothForms()));
-  document.querySelectorAll(".slab-toggle").forEach((t) => {
-    t.checked = cardSettings.slab;
-    t.closest(".slab-switch").classList.toggle("is-on", cardSettings.slab);
+  const slabShown = both ? cardSettings.slab || cardSettings.slabInfo : art ? cardSettings.slab : cardSettings.slabInfo;
+  document.querySelector(".card-pair").classList.toggle("has-slab", slabShown);
+  // each switch is for one form (data-form="info" / "art"), or the form shown ("current")
+  const sync = (selector, value) => document.querySelectorAll(selector).forEach((t) => {
+    const on = !!value(formOf(t.dataset.form));
+    t.checked = on;
+    t.closest(".slab-switch").classList.toggle("is-on", on);
   });
-  document.querySelectorAll(".break-toggle").forEach((t) => {
-    t.checked = cardSettings.frameBreak;
-    t.closest(".slab-switch").classList.toggle("is-on", cardSettings.frameBreak);
-  });
+  sync(".slab-toggle", (f) => (f === "art" ? cardSettings.slab : cardSettings.slabInfo));
+  sync(".break-toggle", (f) => (f === "art" ? cardSettings.frameBreakArt : cardSettings.frameBreak));
   requestRender();
 }
 
@@ -108,15 +116,18 @@ function resetPanelColor() {
   updateResult();
 }
 
-// Frame break switches by the Info card (the setting lives in the hidden #frameBreak box)
-function setFrameBreak(on) {
-  $("frameBreak").checked = on;
+// the form a switch is for: "info", "art", or the form shown ("current")
+const formOf = (form) => (form === "info" || form === "art" ? form : $("cardForm").value === "art" ? "art" : "info");
+
+// Frame break switches by the cards (the settings live in the hidden #frameBreak / #frameBreakArt boxes)
+function setFrameBreak(on, form) {
+  $(formOf(form) === "art" ? "frameBreakArt" : "frameBreak").checked = on;
   updateResult();
 }
 
-// Slab switches by the card (same setting as the Slab tick box in the editor)
-function setSlab(on) {
-  $("slab").checked = on;
+// Slab switches by the cards (hidden #slab for the Art form, #slabInfo for the Info form)
+function setSlab(on, form) {
+  $(formOf(form) === "art" ? "slab" : "slabInfo").checked = on;
   updateResult();
 }
 
@@ -137,12 +148,20 @@ function requestRender() {
 }
 
 
-// With room for two cards next to the editor (two 460px cards + the 320px editor), the Info and
-// Art forms are shown side by side; narrower screens (small PC windows, phones) show one card,
-// picked with the switch. Same breakpoint as in cardmaker.css.
+// One card, picked with the Info / Art switch, on every screen. With the Side by side switch on and
+// room for two cards next to the editor (two 460px cards + the 320px editor), the Info and Art forms
+// are shown next to each other instead. Same breakpoint as in cardmaker.css. The choice is remembered.
 const wideScreen = window.matchMedia("(min-width: 1280px)");
-const showBothForms = () => wideScreen.matches;
+let sideBySide = false;
+try { sideBySide = localStorage.getItem("sideBySide") === "1"; } catch {}
+const showBothForms = () => sideBySide && wideScreen.matches;
 wideScreen.addEventListener("change", () => updateResult()); // re-renders (the layout is part of the change check)
+function setSideBySide(on) {
+  sideBySide = !!on;
+  try { localStorage.setItem("sideBySide", sideBySide ? "1" : "0"); } catch {}
+  updateResult();
+  requestAnimationFrame(() => { fitEditor(); dockSlabPopup(); });
+}
 
 // With the cards side by side (computers), scale the editor so it fits the window's height next to
 // them, like the cards do: smaller laptop screens get smaller controls. It keeps the size the CSS gives
@@ -348,7 +367,7 @@ function downloadCard(form) {
   const both = showBothForms();
   const shown = both ? (form === "art" ? "art" : "info") : cardSettings.form === "art" ? "art" : "info";
   const id = both && shown === "art" ? "cardImageArt" : "cardImage";
-  const suffix = shown === "art" ? `-art${$("slab").checked ? "-slab" : ""}` : "-info"; // only the Art form goes in the slab
+  const suffix = `-${shown}${$(shown === "art" ? "slab" : "slabInfo").checked ? "-slab" : ""}`;
   $(id).toBlob((blob) => {
     if (!blob) {
       alert("Download failed: the card could not be saved as an image.");
@@ -410,7 +429,7 @@ async function exportCard() {
         description: { raw: val("description", "") },
         alignment: val("alignment", "none"),
         legendary: chk("legendary"),
-        frame: { color: cardSettings.frameColor, color2: cardSettings.frameColor2, finish: cardSettings.frameFinish, finishStrength: cardSettings.finishStrength, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), panelColor: val("panelColor", "#250f39"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
+        frame: { color: cardSettings.frameColor, color2: cardSettings.frameColor2, finish: cardSettings.frameFinish, finishStrength: cardSettings.finishStrength, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), frameBreakArt: chk("frameBreakArt"), panelColor: val("panelColor", "#250f39"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
         images: {
           main: {
             file: imageRef(imagesBase64.mainImage, "main.png"),
@@ -424,8 +443,9 @@ async function exportCard() {
         background: { transparent: chk("transparentBg"), color: val("backgroundColor", "#10072b") },
         slab: {
           show: chk("slab"),
+          showInfo: chk("slabInfo"),
           label: val("slabLabel"), illustrator: val("illustrator"), setLine: val("setLine"), cardSetLine: val("cardSetLine"),
-          serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"), showEdition: chk("showEdition"),
+          serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"), showEdition: chk("showEdition"), showEditionInfo: chk("showEditionInfo"),
           artFooterColor: cardSettings.artFooterColor,
         },
       },
@@ -516,6 +536,8 @@ async function importCardFile(file) {
     setChk("transparentBg", background.transparent);
     setVal("backgroundColor", background.color || "#10072b");
     setChk("slab", slab.show);
+    $("slabInfo").checked = !!slab.showInfo; // older files: the Info form was never slabbed
+    $("showEditionInfo").checked = !!slab.showEditionInfo; // older files: no badge on Info
     ["illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
     setVal("cardSetLine", slab.cardSetLine ?? slab.setLine); // older files: one set line for slab and card
     $("showEdition").checked = slab.showEdition !== false; // older files: on
@@ -540,6 +562,7 @@ async function importCardFile(file) {
     setVal("rarity", frame.rarity || "auto");
     $("panelOpacity").disabled = true; // so the saved slider value is applied below
     $("frameBreak").checked = !!frame.frameBreak;
+    $("frameBreakArt").checked = frame.frameBreakArt !== false; // older files: the Art form always broke out
     setVal("panelColor", isHexColor(frame.panelColor) ? frame.panelColor : $("panelColor").defaultValue); // older files: the game's purple
     // older files only had "fullArt": thin border + LowProfile layout
     setLayout(
@@ -766,6 +789,7 @@ Object.assign(window, {
   setStyle,
   setForm,
   setSlab,
+  setSideBySide,
   setFrameBreak,
   resetPanelColor,
   selectSlab,
@@ -843,6 +867,24 @@ updateResult();
 // Rules-text icon palette: the game's inline text sprites (res/game/textsprites)
 loadTextSprites().then((sprites) => {
   const box = $("textIcons");
+  // red / green keyword buttons: wrap the selection (or put an empty pair at the cursor)
+  for (const [mark, color, label] of [["!!", RULES_COLORS.red, "red"], ["^^", RULES_COLORS.green, "green"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "text-icon text-color";
+    b.title = `${mark}${label}${mark}`;
+    b.style.background = color;
+    b.addEventListener("click", () => {
+      const ta = $("description");
+      const { selectionStart: a, selectionEnd: z, value } = ta;
+      ta.value = value.slice(0, a) + mark + value.slice(a, z) + mark + value.slice(z);
+      ta.focus();
+      ta.selectionStart = a + mark.length;
+      ta.selectionEnd = z + mark.length;
+      updateResult();
+    });
+    box.appendChild(b);
+  }
   const seen = new Set();
   for (const [key, m] of Object.entries(sprites)) {
     if (seen.has(m.file.toLowerCase()) || ["stun", "doublestrike", "canmove"].includes(key)) continue;

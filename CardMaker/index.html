@@ -24,9 +24,11 @@
         </script>
         <div class="divider-div">
             <div class="card-column">
-            <!-- Below the card, when there is room for one card only (wide screens show both forms side by side):
-                 the Info / Art switch, and the Slab switch while the Art form is shown -->
+            <!-- Below the card: the Info / Art switch (always shown), the Side by side switch (wide screens),
+                 and the switches of the form shown: Slab + Edit, Frame break, Download. With both forms
+                 side by side, each card has these under it instead. -->
             <div class="card-controls">
+            <div class="card-controls-row">
             <div class="form-switch" title="Swap the card between its Info form (rules and stats) and its Art form (logo and credits)">
                 <button type="button" class="form-switch-label" data-form="info" onclick="setForm('info')">Info</button>
                 <label class="form-switch-track">
@@ -35,21 +37,27 @@
                 </label>
                 <button type="button" class="form-switch-label" data-form="art" onclick="setForm('art')">Art</button>
             </div>
+                <label class="slab-switch side-switch" title="Show the Info and Art forms next to each other (needs a wide window)">
+                    <span class="form-switch-label">Side by side</span>
+                    <span class="form-switch-track"><input type="checkbox" id="sideBySideToggle" aria-label="Side by side" onchange="setSideBySide(this.checked)"><span class="form-switch-knob"></span></span>
+                </label>
+            </div>
+            <div class="card-controls-row form-controls">
                 <div class="slab-group">
-                    <label class="slab-switch" title="Show the Art form in the game's graded collector slab">
+                    <label class="slab-switch" title="Show the card shown in the game's graded collector slab">
                         <span class="form-switch-label">Slab</span>
-                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
+                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" data-form="current" aria-label="Slab" onchange="setSlab(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
                     </label>
-                    <button type="button" class="default-button slab-edit" title="The slab's label: style, card name, tier, set, serial and grade" onclick="selectSlab()">Edit</button>
+                    <button type="button" class="default-button slab-edit" title="Card details: the slab's label, the edition badges, credits and rarity" onclick="selectSlab()">Edit</button>
                 </div>
-                <!-- the Info form's Frame break switch (shown while the Info form is the card shown) -->
                 <div class="break-group">
-                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the Info form too (it never covers the text panel)">
+                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the card shown (on Info it goes over the border but stays behind the text box)">
                         <span class="form-switch-label">Frame break</span>
-                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" aria-label="Frame break" onchange="setFrameBreak(this.checked)"><span class="form-switch-knob"></span></span>
+                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" data-form="current" aria-label="Frame break" onchange="setFrameBreak(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
                     </label>
                 </div>
                 <button type="button" class="default-button card-pill card-download" title="Save the card shown as a PNG" onclick="downloadCard()">Download</button>
+            </div>
             </div>
             <div class="card-pair">
             <!-- Drag & drop zones for images, shown while a file is dragged over the cards: they cover
@@ -62,26 +70,38 @@
                 <div class="card-caption">Info</div>
                 <canvas id="cardImage" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
                 <div class="info-controls">
+                <div class="slab-group">
+                    <label class="slab-switch" title="Show the Info card in the game's graded collector slab">
+                        <span class="form-switch-label">Slab</span>
+                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" data-form="info" aria-label="Slab" onchange="setSlab(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
+                    </label>
+                </div>
                 <div class="break-group">
-                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the Info form too (it never covers the text panel)">
+                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the Info card">
                         <span class="form-switch-label">Frame break</span>
-                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" aria-label="Frame break" onchange="setFrameBreak(this.checked)"><span class="form-switch-knob"></span></span>
+                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" data-form="info" aria-label="Frame break" onchange="setFrameBreak(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
                     </label>
                 </div>
                 <button type="button" class="default-button card-pill card-download" title="Save the Info card as a PNG" onclick="downloadCard('info')">Download</button>
                 </div>
             </div>
-            <!-- the Art form, shown next to the Info form on computers -->
+            <!-- the Art form, shown next to the Info form with Side by side on (wide screens) -->
             <div class="result-div" id="resultDivArt">
                 <div class="card-caption">Art</div>
                 <canvas id="cardImageArt" width="1735" height="2240" style="width: 100%; background: transparent;"></canvas>
                 <div class="art-controls">
                 <div class="slab-group">
-                    <label class="slab-switch" title="Show the Art form in the game's graded collector slab">
+                    <label class="slab-switch" title="Show the Art card in the game's graded collector slab">
                         <span class="form-switch-label">Slab</span>
-                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" aria-label="Slab" onchange="setSlab(this.checked)"><span class="form-switch-knob"></span></span>
+                        <span class="form-switch-track"><input type="checkbox" class="slab-toggle" data-form="art" aria-label="Slab" onchange="setSlab(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
                     </label>
-                    <button type="button" class="default-button slab-edit" title="The slab's label: style, card name, tier, set, serial and grade" onclick="selectSlab()">Edit</button>
+                    <button type="button" class="default-button slab-edit" title="Card details: the slab's label, the edition badges, credits and rarity" onclick="selectSlab()">Edit</button>
+                </div>
+                <div class="break-group">
+                    <label class="slab-switch break-switch" title="Let the character break out of the frame on the Art card">
+                        <span class="form-switch-label">Frame break</span>
+                        <span class="form-switch-track"><input type="checkbox" class="break-toggle" data-form="art" aria-label="Frame break" onchange="setFrameBreak(this.checked, this.dataset.form)"><span class="form-switch-knob"></span></span>
+                    </label>
                 </div>
                 <button type="button" class="default-button card-pill card-download" title="Save the Art card as a PNG" onclick="downloadCard('art')">Download</button>
                 </div>
@@ -181,8 +201,9 @@
                     </select>
                     <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (Info form, not for the Standard layout)" class="default-slider" style="width: 74px;" oninput="updateResult()">
                 </div>
-                <!-- Frame break on the Info form: set with the switch by the Info card -->
+                <!-- Frame break on each form: set with the switches by the card -->
                 <input type="checkbox" id="frameBreak" name="frameBreak" hidden>
+                <input type="checkbox" id="frameBreakArt" name="frameBreakArt" hidden checked>
                 <!-- the text box colour and the background, side by side -->
                 <div class="editor-pair">
                     <h2>Text box:</h2>
@@ -193,8 +214,9 @@
                     <input type="color" id="backgroundColor" name="backgroundColor" class="default-input" value="#10072b" title="Background colour" oninput="updateResult()">
                     <button class="default-button reset-button" title="Reset background" onclick="clearBackground()"></button>
                 </div>
-                <!-- the slab is turned on and edited by the Slab switch and Edit button by the Art card; this hidden box holds the setting -->
+                <!-- each form's slab is turned on by the Slab switch by that card; these hidden boxes hold the settings -->
                 <input type="checkbox" id="slab" name="slab" hidden>
+                <input type="checkbox" id="slabInfo" name="slabInfo" hidden>
                 <hr>
                 <div style="display:flex; justify-content: space-between; width:212px;">
                     <button class="default-button" style="flex:1; margin-right:8px;" onclick="importCard()">Import</button>
@@ -235,12 +257,22 @@
             <label>Grade label<input id="gradeLabel" class="default-input" value="" placeholder="Auto (Pristine)" title="Leave empty to follow the game's name for the grade; type to use your own" oninput="updateResult()"></label>
             </section>
             <section class="details-group">
+            <h2>Edition</h2>
+            <label>Edition<input id="edition" class="default-input" value="Custom" title="Text of the edition badge (both forms)" oninput="updateResult()"></label>
+            <div class="badge-row">
+                <span>Badge on</span>
+                <span class="badge-checks">
+                    <label class="check-label" title="Show the edition badge on the Info card"><input type="checkbox" id="showEditionInfo" onchange="updateResult()"> Info</label>
+                    <label class="check-label" title="Show the edition badge on the Art card (every style)"><input type="checkbox" id="showEdition" checked onchange="updateResult()"> Art</label>
+                </span>
+            </div>
+            </section>
+            <section class="details-group">
             <h2>Art card details</h2>
             <label>Set line<input id="cardSetLine" class="default-input" value="CS1 #001" title="First line of the credits on the Art card (the slab label has its own set line)" oninput="updateResult()"></label>
             <label>Illustrator<input id="illustrator" class="default-input" placeholder="Your name" oninput="updateResult()"></label>
             <label>Footer<input id="footer" class="default-input" value="FAN-MADE CUSTOM CARD" oninput="updateResult()"></label>
-            <label>Edition<input id="edition" class="default-input" value="Custom" title="Text of the edition badge on the Art card" oninput="updateResult()"></label>
-            <label>Edition badge<input type="checkbox" id="showEdition" checked title="Show the edition badge on the Art card (every style)" onchange="updateResult()"></label>
+
             <label>Rarity
                 <select id="rarity" name="rarity" class="default-input" title="The rarity symbol on the Art card. Auto: Legendary cards get L, the rest C." onchange="updateResult()">
                     <option value="auto">Auto</option><option value="common">Common</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option>
@@ -261,16 +293,17 @@
             <h2>Mana, Power, Health and Rules Text:</h2>
             <p>A new card starts at 4 mana, 6 power and 4 health. <b>Leave Power and Health empty to make a Spell</b>: the frame switches to the spell shape and power and health are hidden.</p>
             <p>Line breaks are kept. Use **bold** and *italic* (or the game's &lt;b&gt; and &lt;i&gt;). The text is set in the game's rules font (Montserrat, with the game's letter, word and line spacing).</p>
+            <p>Coloured keywords, bold like the game's: <b style="color:#ff1a1a">!!red!!</b> or &lt;r&gt;red&lt;/r&gt;, and <b style="color:#25dd55">^^green^^</b> or &lt;g&gt;green&lt;/g&gt;, as in "Deal !!4 damage!! to an enemy. ^^Heal 4^^" or "You get ^^+1 mana^^ permanently." Select text and click the red or green button under the text box to colour it. The game's own &lt;color=#ff0000&gt;...&lt;/color&gt; works too.</p>
             <p>Icons: click one under the text box, or type its name in braces: {power}, {health}, {mana}, and the keyword icons {shield}, {deathtouch}, {trample}, {move}, {canmove}, {defender}, {firststrike}, {doublestrike}, {snipe}, {rebirth}, {doubleattack}, {stun}, {stunned}. The game's own &lt;sprite name=power&gt; also works, so card text copied from the game can be pasted as it is.</p>
             <h2>Good / Evil and Legendary:</h2>
             <p>Choose the Good, Evil or Good &amp; Evil tag under the name, or no tag. Legendary gives the card the winged gold mana gem.</p>
             <h2>Images and Frame Break:</h2>
             <p><b>Upload Image</b> sets the card's art; drag the card to move it and use the slider to zoom. A square image of the full character works best. <b>Upload Frame Break</b> takes a transparent image with only the parts of the character that should come out in front of the border (a tool like remove.bg helps). <b>Upload Name Image</b>, in the name section, is the Art card's logo. The button next to each one removes it.</p>
             <p>You can also drag an image file over the cards: three zones appear, and the image goes where you drop it. Top: frame break. Middle: the card's art. Bottom: the name image. On a wide screen the zones cover both cards.</p>
-            <p>The frame break always shows on the Art card. To show it on the Info card too, turn on the <b>Frame break</b> switch under the Info card (or below the card while it shows Info); it never covers the text box.</p>
+            <p>Each form has its own <b>Frame break</b> switch below the card (on by default on Art, off on Info). On the Info card the character breaks out over the border but stays behind the text box, like in the game.</p>
             <h2>Info and Art:</h2>
             <p>Like the game, every card has two forms. <b>Info</b> is the card you play: the name in the game's title style, the Good/Evil tag, the rules text, the mana gem and the stats. <b>Art</b> is the clean art card: your name logo or styled name, no rules or stats, the set, illustrator and footer lines from Edit at the bottom with the rarity symbol (pick it under Rarity in Edit) on the right, and the edition badge.</p>
-            <p>On a wide screen both forms are shown side by side, each with its own Download button. When there is room for only one card (a smaller window or a phone), flip between them with the Info / Art switch below the card.</p>
+            <p>Flip between them with the Info / Art switch below the card. On a wide screen, turn on <b>Side by side</b> to see both forms next to each other, each with its own switches and Download button.</p>
             <h2>Style:</h2>
             <p><b>Style</b> picks one of the game's card styles: a border, and how far the art reaches under it.</p>
             <p><b>Standard</b>: the normal border, with the art in the top window above a solid text box.<br>
@@ -286,8 +319,8 @@
             <p><b>Text box</b> sets the colour of the Info card's text box (solid on Standard, see-through on the other styles). The button next to it puts back the game's dark purple.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency; the button next to it resets it.</p>
-            <p>Turn on the <b>Slab</b> switch under the Art card (or below the card while it shows Art) to show the Art card in the game's graded slab. The Info card never goes in the slab.</p>
-            <p>The <b>Edit</b> button next to that switch opens Card Details. <i>Slab label</i> picks the label (Holo, White, Black or Black Holo) and its text: the set line, the serial printed sideways and the grade (its name, like Mint or Pristine, follows the number as in the game unless you type your own in Grade label); the card name comes from Name and the tier line from Rarity. <i>Art card details</i> holds the text printed on the Art card: its own set line (short, like "M&amp;L #013", separate from the slab's), the illustrator, footer and edition, the <b>Rarity</b> symbol, the <b>Edition badge</b> on/off switch and the <b>Footer color</b>. On a wide screen Card Details opens over the Info card, so you can watch the Art card change as you type.</p>
+            <p>Turn on the <b>Slab</b> switch below a card to show it in the game's graded slab. Info and Art each have their own switch.</p>
+            <p>The <b>Edit</b> button next to that switch opens Card Details. <i>Slab label</i> picks the label (Holo, White, Black or Black Holo) and its text: the set line, the serial printed sideways and the grade (its name, like Mint or Pristine, follows the number as in the game unless you type your own in Grade label); the card name comes from Name and the tier line from Rarity. <i>Art card details</i> holds the text printed on the Art card: its own set line (short, like "M&amp;L #013", separate from the slab's), the illustrator, footer and edition, the <b>Rarity</b> symbol and the <b>Footer color</b>. <i>Edition</i> holds the badge text and a switch for each form: on Info it sits between power and health, on Art above the credits. On a wide screen Card Details opens over the Info card, so you can watch the Art card change as you type.</p>
             <h2>Download, Import and Export:</h2>
             <p><b>Download</b> saves the card shown as a PNG; on a wide screen each card has its own button. <b>Export</b> saves your card as a .origcard file with all its settings and uploaded images, so you can come back to it or share it. <b>Import</b> loads one back, and you can also drop a .origcard file onto the cards or the settings.</p>
             <h2>Credits:</h2>
