@@ -7,7 +7,8 @@ view) with its own UVs, at the same scale as the card renders (1000 px per card 
 image drops into the slab at the position the game's prefab puts it.
 
 Usage:
-    .venv/bin/python tools/render_slab.py [path/to/Origins TCG]
+    .venv/bin/python tools/render_slab.py [path/to/Origins TCG] [--grade-foil]
+    (--grade-foil writes only grade_foil.png)
 Output: res/game/slab/*.png and layout.json
 """
 import json
@@ -23,7 +24,8 @@ DEFAULT_INSTALL = Path.home() / "Library/Application Support/Steam/steamapps/com
 OUT = Path(__file__).resolve().parent.parent / "res" / "game" / "slab"
 PX = 1000  # pixels per card unit, same as the card renderer
 
-install = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_INSTALL
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+install = Path(ARGS[0]) if ARGS else DEFAULT_INSTALL
 bundle = next(install.rglob("cardframeskinparts*.bundle"))
 
 MESHES = ["SlabBack", "Slab_Insert_Back", "Slab_Insert", "SlabFront", "Slab_Label", "Slab_Label_Back",
@@ -147,8 +149,11 @@ BOUNDS = {"x0": -0.84, "x1": 0.84, "z0": -1.21, "z1": 1.49}
 BOUNDS["w"] = round((BOUNDS["x1"] - BOUNDS["x0"]) * PX)
 BOUNDS["h"] = round((BOUNDS["z1"] - BOUNDS["z0"]) * PX)
 
-BODY_TINT = (0.07, 0.07, 0.09)  # smoky case colour behind the parts (the game shows the slab on a dark scene)
-INSERT_ALPHA = 0.6  # _Alpha of the CardArt_FX_Slab_Upgrade_Insert materials
+# Case colour behind the shells. The shell material (CardArt_FX_Slab_Upgrade) is lit by a matcap and a
+# white rim (_RimColor), so in game the clear edge band reads light grey, not dark.
+BODY_TINT = (0.40, 0.40, 0.43)
+RIM_PX = 5  # the white line the rim light draws along the inside edge of the front shell
+INSERT_ALPHA = 1.0  # the Insert materials have _DISABLE_ALPHA_ON (their _Alpha 0.6 is unused): opaque
 
 
 def over(dst, src, alpha=1.0):
@@ -177,6 +182,26 @@ def silhouette(meshes):
     return m
 
 
+def inner_rim(front, sil):
+    """A soft white line just inside the front shell's window edge (the shell's rim light)."""
+    shell = front[..., 3] > 0.05
+    inner = sil.copy()  # keep clear of the outer edge, so the lock tabs get no line
+    for _ in range(40):
+        g = inner.copy()
+        g[1:] &= inner[:-1]; g[:-1] &= inner[1:]; g[:, 1:] &= inner[:, :-1]; g[:, :-1] &= inner[:, 1:]
+        inner = g
+    hole = inner & ~shell
+    near = hole.copy()
+    for _ in range(RIM_PX):  # grow the window by RIM_PX pixels into the shell
+        g = near.copy()
+        g[1:] |= near[:-1]; g[:-1] |= near[1:]; g[:, 1:] |= near[:, :-1]; g[:, :-1] |= near[:, 1:]
+        near = g
+    line = near & shell
+    out = np.zeros_like(front)
+    out[line] = (1, 1, 1, 0.85)
+    return out
+
+
 def holo(label, foil_mask, rainbow):
     """Holo label (CardArt_FX_Slab_STier_Label): rainbow lines at -15 deg through the foil mask."""
     h, w = label.shape[:2]
@@ -189,6 +214,31 @@ def holo(label, foil_mask, rainbow):
     m = foil_mask[..., 3:4] * 0.55
     out[..., :3] = label[..., :3] * (1 - m) + (label[..., :3] * 0.35 + col * 0.65) * m
     return out
+
+
+def holo_black(label, foil_mask, rainbow):
+    """Black Holo label (CardArt_FX_Slab_UpgradeBlack_Label): the black label with its border and icon
+    (CardSlab_Label_Black_FoilMask, white where the foil goes) replaced by the rainbow, run straight
+    across once (_Foil_UV_LineRotation 0, _Foil_UV_Frequency 1). _Foil_Intensity 2 washes the ramp out
+    to the pale pastel seen in game, so it is lifted towards white."""
+    h, w = label.shape[:2]
+    xx = np.mgrid[0:h, 0:w][1]
+    ramp = np.asarray(rainbow.convert("RGB"), np.float32)[rainbow.height // 2] / 255
+    col = ramp[(np.mod(xx / w, 1) * (len(ramp) - 1)).astype(int)]
+    col = 1 - (1 - col) * 0.5
+    out = label.copy()
+    m = foil_mask[..., 0:1] * foil_mask[..., 3:4]
+    out[..., :3] = label[..., :3] * (1 - m) + col * m
+    return out
+
+
+def save_grade_foil():
+    """The rainbow of the foil grade number (TMP-Grade-Foil, material Font_Oswald-Bold_Foil): the middle
+    row of Tex-Gradient-Rainbow_01, which the editor spreads over the grade at the material's -41.27 deg."""
+    env = UnityPy.load(str(bundle))
+    rb = next(o.read().image for o in env.objects if o.type.name == "Texture2D" and o.peek_name() == "Tex-Gradient-Rainbow_01")
+    rb = rb.convert("RGB")
+    rb.crop((0, rb.height // 2, rb.width, rb.height // 2 + 1)).save(OUT / "grade_foil.png")
 
 
 def render():
@@ -215,6 +265,7 @@ def render():
         edge = shell.max() if z.mean() > 0 else shell.min()
         dz = edge - z.mean() - np.sign(z.mean()) * 0.012
         front = over(front, raster(meshes[n], tex["CardSlab_D"], BOUNDS, mirror=False, dz=dz)[0])
+    front = over(front, inner_rim(front, sil))
     save(front, "slab_front.png")
 
     white = R("Slab_Label", "CardSlab_Label_D")
@@ -226,6 +277,9 @@ def render():
         env = UnityPy.load(str(bundle))
         rb = next(o.read().image for o in env.objects if o.type.name == "Texture2D" and o.peek_name() == "Tex-Gradient-Rainbow_02")
     save(holo(white, R("Slab_Label", "CardSlab_Label_STier_FoilMask"), rb), "label_holo.png")
+    black = R("Slab_Label", "CardSlab_Label_Black_D")
+    save(holo_black(black, R("Slab_Label", "CardSlab_Label_Black_FoilMask"), rb), "label_blackholo.png")
+    save_grade_foil()
 
     # layout: where the card and the label texts go, in output pixels
     X = lambda x: round((x - BOUNDS["x0"]) * PX)
@@ -254,4 +308,8 @@ def render():
 
 
 if __name__ == "__main__":
-    render()
+    if "--grade-foil" in sys.argv:  # only the grade rainbow, without re-rendering the slab
+        OUT.mkdir(parents=True, exist_ok=True)
+        save_grade_foil()
+    else:
+        render()

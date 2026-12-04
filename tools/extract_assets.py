@@ -128,13 +128,14 @@ def extract_core():
 
 
 # ---------- fonts ----------
-# only the fonts css/fonts.css loads (the name font choices)
-FONTS_USED = {"Alphakind", "HyperwaveTwo", "Philly_Sans", "TitilliumWeb-Black", "Helvetica-Condensed-Black"}
+# only the fonts css/fonts.css loads (the name font choices, and Oswald Bold for the slab grade)
+FONTS_USED = {"Alphakind", "HyperwaveTwo", "Philly_Sans", "TitilliumWeb-Black", "Helvetica-Condensed-Black", "Oswald-Bold"}
 
 
 def extract_fonts():
     fonts = mkdir("fonts")
     files = [data_dir / n for n in ("resources.assets", "sharedassets0.assets", "sharedassets2.assets")]
+    files += bundle("coreskinparts")  # Font_Oswald-Bold (the slab's TMP-Grade)
     for _, o, d in objects(files, ("Font",)):
         raw = bytes(d.m_FontData or b"")
         name = d.m_Name.replace("Font_", "")
@@ -320,6 +321,9 @@ def extract_default_art():
 if __name__ == "__main__":
     if "--art-masks" in sys.argv:  # only the art window masks
         extract_art_masks()
+        sys.exit()
+    if "--fonts" in sys.argv:  # only the fonts
+        extract_fonts()
         sys.exit()
     extract_frames()
     extract_core()

@@ -756,8 +756,9 @@ function drawRarity(g, icon, color) {
 // slab_body_<type> (back shell + insert, behind the card), label_<style>, slab_front (front
 // shell + locks), and layout.json with the card centre and the label text anchors.
 // Label text follows the prefab's TextMeshPro objects (TMP- Card Name / Tier / Set / Serial Number,
-// TMP-Grade / TMP-GradeDescriptor): Montserrat Bold, ink rgb(52,20,101), tight letter spacing.
-export const SLAB_LABELS = { holo: "Holo", white: "White", black: "Black" };
+// TMP-GradeDescriptor): Montserrat Bold, ink rgb(52,20,101), tight letter spacing. The grade number
+// (TMP-Grade) is the game's Oswald Bold (font asset Font_Oswald-Bold).
+export const SLAB_LABELS = { holo: "Holo", white: "White", black: "Black", blackholo: "Black Holo" };
 const TMP_EM = 0.11; // TMP font size -> em in card units (measured against the Alpha Edition promo slab)
 
 export async function renderSlab(card, s) {
@@ -779,15 +780,15 @@ export async function renderSlab(card, s) {
   if (label) g.drawImage(label, 0, 0);
 
   const T = L2.text;
-  const ink = style === "black" ? "#ffffff" : L2.colors.ink;
+  const ink = style.startsWith("black") ? "#ffffff" : L2.colors.ink;
   const px = (size) => size * TMP_EM * L2.pxPerUnit;
   g.fillStyle = ink;
   g.textBaseline = "middle";
-  const line = (t, a, weight = 700, spacing = -0.08, maxW = T.maxWidth) => {
+  const line = (t, a, weight = 700, spacing = -0.08, maxW = T.maxWidth, family = "Montserrat") => {
     if (!t) return;
     let size = px(a.size);
     const set = () => {
-      g.font = `${weight} ${size}px Montserrat, sans-serif`;
+      g.font = `${weight} ${size}px ${family}, sans-serif`;
       g.letterSpacing = `${spacing * size}px`;
     };
     set();
@@ -803,7 +804,10 @@ export async function renderSlab(card, s) {
   line((s.saga || "").toUpperCase(), T.tier);
   line((s.setLine || "").toUpperCase(), T.set);
   g.textAlign = "center";
-  line(s.grade || "", T.grade, 900, -0.06, px(T.grade.size) * 2.2);
+  const foil = (s.grade || "").trim() === "10" ? await gradeFoil(g, T.grade, px(T.grade.size)) : null;
+  if (foil) g.fillStyle = foil;
+  line(s.grade || "", T.grade, 700, -0.06, px(T.grade.size) * 2.2, "Oswald"); // TMP spacing -6
+  g.fillStyle = ink;
   line((s.gradeLabel || "").toUpperCase(), T.gradeLabel, 700, -0.08, px(3.9));
   if (s.serial) {
     g.save();
@@ -818,6 +822,43 @@ export async function renderSlab(card, s) {
 }
 let layoutCache = null;
 
+// A 10 shows the game's foil grade instead (TMP-Grade-Foil, material Font_Oswald-Bold_Foil, shader
+// Text_Foil in "foil replace" mode): the Tex-Gradient-Rainbow_01 ramp (slab/grade_foil.png) in place
+// of the ink, in stripes at _Foil_UV_LineRotation -41.27 deg. The game shifts it as the slab tilts;
+// here it is frozen: the cyan -> purple -> pink start of the ramp across most of the number,
+// then wrapping round to the ramp's green at the far end.
+const FOIL_ANGLE = (-41.27 * Math.PI) / 180;
+// [position along the number, position in the ramp]: cyan (0) to pink (0.3), then on to green (0.875)
+const FOIL_STOPS = [[0, 0], [0.75, 0.3], [1, 0.875]];
+let foilRamp = null;
+async function gradeFoil(g, a, size) {
+  if (!foilRamp) {
+    foilRamp = loadImage(gameAsset("slab/grade_foil.png")).then((img) => {
+      if (!img) return null;
+      const c = canvas(img.width, 1);
+      const cg = c.getContext("2d");
+      cg.drawImage(img, 0, 0);
+      return cg.getImageData(0, 0, img.width, 1).data;
+    });
+  }
+  const ramp = await foilRamp;
+  if (!ramp) return null;
+  // stripes run at the line rotation, so the colour changes along the perpendicular
+  const half = size * 0.6; // about the reach of the two digits, so every colour lands on them
+  const dx = Math.sin(-FOIL_ANGLE) * half, dy = Math.cos(-FOIL_ANGLE) * half;
+  const grad = g.createLinearGradient(a.x - dx, a.y - dy, a.x + dx, a.y + dy);
+  const n = ramp.length / 4;
+  const stop = (pos, t) => {
+    const j = Math.min(n - 1, Math.round(t * (n - 1))) * 4;
+    grad.addColorStop(pos, `rgb(${ramp[j]},${ramp[j + 1]},${ramp[j + 2]})`);
+  };
+  // the cyan -> pink stretch follows the ramp closely; the last step blends straight to green
+  const [[p0, t0], [p1, t1], [p2, t2]] = FOIL_STOPS;
+  for (let i = 0; i <= 12; i++) stop(p0 + (i / 12) * (p1 - p0), t0 + (i / 12) * (t1 - t0));
+  stop(p2, t2);
+  return grad;
+}
+
 function fitText(g, text, x, y, maxW) {
   const w = g.measureText(text).width;
   if (w <= maxW) return g.fillText(text, x, y);
@@ -830,7 +871,7 @@ function fitText(g, text, x, y, maxW) {
 
 export async function render(s) {
   await Promise.all(
-    [`80px "${s.nameFont}"`, "900 80px Montserrat", "800 80px Montserrat", "700 80px Montserrat", "400 80px Montserrat",
+    [`80px "${s.nameFont}"`, "700 80px Oswald", "900 80px Montserrat", "800 80px Montserrat", "700 80px Montserrat", "400 80px Montserrat",
      "italic 400 80px Montserrat", "italic 700 80px Montserrat"].map((f) => document.fonts.load(f).catch(() => {}))
   );
   let card = await renderCard(s);
