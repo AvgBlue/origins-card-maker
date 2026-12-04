@@ -5,14 +5,14 @@
 // card prefab uses. Positions below are in card units, copied from the prefab:
 // x across, y up, (0,0) = card centre. The frame quad spans x ±0.7473, y ±1.
 
-export const PX = 1000; // pixels per card unit
+const PX = 1000; // pixels per card unit
 const HALF_W = 0.747298;
 const PAD = 0.12; // room around the card for parts that overhang it (the winged mana gem)
 const OX = PAD * PX;
 const QUAD_W = Math.round(HALF_W * 2 * PX); // 1495: the frame quad
 const QUAD_H = 2 * PX; // 2000
-export const CARD_W = QUAD_W + 2 * OX;
-export const CARD_H = QUAD_H + 2 * OX;
+const CARD_W = QUAD_W + 2 * OX;
+const CARD_H = QUAD_H + 2 * OX;
 // TMP font size -> card units (calibrated so rules text lines match the game's ~0.06 units)
 const PT = 0.08;
 
@@ -34,16 +34,14 @@ export function isHexColor(value) {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 }
 
-export const RARITIES = {
-  common: { label: "Common" }, rare: { label: "Rare" }, epic: { label: "Epic" }, legendary: { label: "Legendary" },
-};
+const RARITIES = new Set(["common", "rare", "epic", "legendary"]);
 
 // Good/Evil tag: sprite + label colours from the prefab (SubType-Good / SubType-Evil)
-export const ALIGNMENTS = {
+const ALIGNMENTS = {
   good: { label: "Good", sprite: "CardIcon_Good_Minion" },
   evil: { label: "Evil", sprite: "CardIcon_Evil_Minion" },
   both: { label: "Good & Evil", sprite: "CardIcon_GoodEvil_Minion" },
-  none: { label: "None", sprite: null },
+  none: { sprite: null },
 };
 const GOOD_COLOR = "rgb(29,230,239)";
 const EVIL_COLOR = "rgb(239,35,29)";
@@ -55,20 +53,16 @@ const FRAME_BG = "rgb(37,15,57)";
 // Layout from CardRoot_SkinPart / CF00000 frame skins (card units)
 const L = {
   mana: { x: -0.564, y: 0.872, size: 0.384, sizeLegendary: 0.59, font: 2.5 * PT },
-  statBand: { x: 0, y: -0.791, w: 1.271, h: 0.298 },
   power: { icon: { x: -0.21, y: -0.827, w: 0.209, h: 0.2915 }, textRight: -0.33, y: -0.811, font: 3.6 * PT },
   health: { icon: { x: 0.23, y: -0.826, w: 0.2244, h: 0.2112 }, textLeft: 0.32, y: -0.811, font: 3.6 * PT },
   name: { y: 0.1, w: 1.22, font: 1.05 * PT, plateW: 1.0 },
   separator: { y: -0.105, w: 1.036, h: 0.0264 },
   subtype: { y: -0.105, w: 1.126, h: 0.088, font: 0.77 * PT, split: 0.25 },
   rules: { y: -0.39, w: 1.15, h: 0.48, font: 0.75 * PT },
-  // Hand view: the art shader fades the art out above the info panel (_ArtFade / _Panel_* values)
-  artFadeTop: 0.28,
-  artFadeBottom: 0.02,
   // Full-art variants (e.g. C00118 V00050-54, V00200-203): no art fade; the text sits on a
-  // translucent rounded "info square" (_InfoSquare_Width_Height_Radius, _InfoPanelOpacity)
-  // that rises from the bottom of the card. Width is the half-width; height is from y = -1.
-  info: { w: 0.6, h: 1.13, r: 0.03, opacity: 0.94 },
+  // translucent "info square" (_InfoSquare_Width_Height_Radius, _InfoPanelOpacity) that rises from
+  // the bottom of the card. Height is from y = -1.
+  info: { h: 1.13, opacity: 0.94 },
   // Full art with no stats and no rules text: the card's ArtView, as on the printed promos.
   // Measured from the Alpha Edition Dracula promo; edition badge = prefab SPR_Edition (y -0.81).
   artView: {
@@ -76,10 +70,9 @@ const L = {
     nameY: -0.40, plateW: 1.44,
     edition: { y: -0.79, w: 0.375, h: 0.094, font: 0.052 }, // 25% bigger and a little lower than the promo measurement
     cardInfo: { x: -0.665, y: [-0.825, -0.868, -0.911], font: 0.032 },
-    // the art sits inside a thin near-black border that follows the card shape
-    border: 0.035, borderColor: "#0b0a10",
+    // the art sits inside a thin border that follows the card shape
+    border: 0.035,
   },
-  trigger: { y: -0.91, size: 0.229 },
   // The two looks of a normal (not full-art) card, measured from in-game captures of Robin Hood
   // mapped onto the frame's visible card (quad px x 79-1416, y 51-1983).
   // Hand view: the card in hand / on the board. The art stops at the panel, the name is plain
@@ -98,13 +91,20 @@ const L = {
   },
 };
 // "game" in the name font list = the game's own title style (Montserrat Black, white, soft shadow)
-export const GAME_NAME_FONT = "game";
+const GAME_NAME_FONT = "game";
 
 // ---------- image cache ----------
+// Game assets stay cached; uploaded images (data: URLs, often several MB decoded) only the newest few,
+// so replacing the art again and again doesn't keep every old upload in memory.
 const cache = new Map();
-export function loadImage(src) {
+const MAX_DATA_IMAGES = 6;
+function loadImage(src) {
   if (!src) return Promise.resolve(null);
   if (!cache.has(src)) {
+    if (src.startsWith("data:")) {
+      const uploads = [...cache.keys()].filter((k) => k.startsWith("data:"));
+      if (uploads.length >= MAX_DATA_IMAGES) cache.delete(uploads[0]);
+    }
     cache.set(
       src,
       new Promise((resolve) => {
@@ -168,7 +168,7 @@ export function loadTextSprites() {
     .catch(() => ({}));
   return textSpritesPromise;
 }
-export const iconKey = (name) => {
+const iconKey = (name) => {
   const k = name.toLowerCase().replace(/[^a-z]/g, "");
   return ICON_ALIASES[k] || k;
 };
@@ -259,11 +259,12 @@ async function drawRules(g, text, outline = false, R = L.rules) {
   const F = RULES_FONT;
   const lineEm = R.lineEm ?? F.lineHeight + F.lineSpacing; // line pitch in ems
   const blockH = (n, size) => (F.ascent + F.descent + (n - 1) * lineEm) * size;
+  // shrink until it fits, down to a 30px minimum (then it is drawn at that size, laid out for it)
   let size = U(R.font);
-  let lines;
-  for (; size >= 30; size -= 2) {
+  let lines = layoutRules(g, tokens, size, box.w, sprites);
+  while (blockH(lines.length, size) > box.h && size - 2 >= 30) {
+    size -= 2;
     lines = layoutRules(g, tokens, size, box.w, sprites);
-    if (blockH(lines.length, size) <= box.h) break;
   }
   const lh = lineEm * size;
   let baseline = box.y + (box.h - blockH(lines.length, size)) / 2 + F.ascent * size;
@@ -312,7 +313,7 @@ async function drawRules(g, text, outline = false, R = L.rules) {
 // scales / webs: made from tools/finish_sources/ with tools/make_finish.py (see README)
 // Each finish's default; the editor's Strength slider (0-3) starts at it and can change it per card.
 export const FINISH_STRENGTH = { plain: 1, pattern: 1.5, foil: 1, scales: 1.5, webs: 1.5 };
-export const MAX_FINISH_STRENGTH = 3;
+const MAX_FINISH_STRENGTH = 3;
 // a card's strength: its own value (clamped to 0..3), or the finish's default
 export function finishStrength(finish, value) {
   const n = Number(value);
@@ -399,11 +400,11 @@ function frameHex(color) {
 // A card is two independent choices: the border (normal, or the thin "low profile" one) and the art
 // layout, i.e. the game's art mask: how far the art reaches under the border and where the info
 // panel sits. Older cards only had "fullArt", which meant thin border + low-profile layout.
-export const BORDERS = { normal: "Normal", thin: "Thin" };
+const BORDERS = { normal: "Normal", thin: "Thin" };
 export const LAYOUT_NAMES = {
   standard: "Standard", noinset: "NoInset", lowprofile: "LowProfile", ghost: "Ghost", noframe: "NoFrame", alt: "Alt",
 };
-export function cardStyle(s) {
+function cardStyle(s) {
   const thin = Object.hasOwn(BORDERS, s.border) ? s.border === "thin" : !!s.fullArt;
   const layout = Object.hasOwn(LAYOUT_NAMES, s.layout) ? s.layout : s.fullArt ? "lowprofile" : "standard";
   return { thin, layout };
@@ -430,7 +431,7 @@ export async function drawFinishPreview(target, { type, form, frameColor, frameC
 }
 
 // ---------- the card ----------
-export async function renderCard(s) {
+async function renderCard(s) {
   const type = s.type === "spell" ? "spell" : "unit";
   const customColor = frameHex(s.frameColor);
   const finish = Object.hasOwn(FRAME_FINISHES, s.frameFinish) ? s.frameFinish : "plain";
@@ -457,11 +458,11 @@ export async function renderCard(s) {
   const stats = s.showStats && !artForm;
   // NoFrame Thin: no border and no frame colour at all, just the art (transparent wherever it ends)
   const bare = thin && layout === "noframe";
-  const showFrame = !bare && (!thin || stats || (artView && !!customColor));
+  const showFrame = !bare && (!thin || stats || artView);
   const breakView = artForm ? "break" : s.frameBreak ? "infobreak" : null; // frame break: Art form, or Info if asked
   const C = (p) => gameAsset("core/" + p + ".png");
 
-  const rarity = RARITIES[s.rarity] ? s.rarity : s.legendary ? "legendary" : "common";
+  const rarity = RARITIES.has(s.rarity) ? s.rarity : s.legendary ? "legendary" : "common";
   const [shape, artMask, inspectMask, panelMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, separator, subtype, editionBadge, rarityIcon, breakMask, strokeMask] =
     await Promise.all([
       loadImage(F(`${FT}shape.png`)),
@@ -483,7 +484,7 @@ export async function renderCard(s) {
       artForm && s.showEdition !== false && s.edition ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
       artForm ? loadImage(gameAsset(`icons/rarity_${rarity}.png`)) : null,
       breakView && s.frameBreakImage ? loadImage(maskFile(breakView)) : null,
-      showFrame && customColor ? loadImage(F(`${FT}stroke.png`)) : null,
+      showFrame ? loadImage(F(`${FT}stroke.png`)) : null,
     ]);
 
   const out = canvas();
@@ -503,12 +504,11 @@ export async function renderCard(s) {
     g.globalCompositeOperation = "source-in";
     // thin border: the margin around the art window is the frame colour on both forms, so the Info
     // card's border matches the Art card's (normal border: the dark panel colour, as in the game)
-    g.fillStyle = artView ? customColor || L.artView.borderColor
-      : thin && customColor ? customColor : s.panelColor || FRAME_BG;
+    g.fillStyle = thin ? customColor : s.panelColor || FRAME_BG;
     g.fillRect(0, 0, CARD_W, CARD_H);
     g.globalCompositeOperation = "source-over";
   }
-  const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask, finish, s.frameColor2, s.finishStrength) : frame;
+  const frameLayer = frame ? tintFrame(frame, customColor, strokeMask, finish, s.frameColor2, s.finishStrength) : frame;
   // The thin (low-profile) frame sits behind the artwork on both forms, so the art covers it where
   // the style's window reaches (Ghost, NoFrame) and both forms show the same border.
   if (thin && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
@@ -516,7 +516,7 @@ export async function renderCard(s) {
   // 2. art, clipped to the art window and faded out above the info panel
   //    (full art: no fade, a translucent info square behind the text instead)
   let artRect = null;
-  // NO-ART-FADE: was L.artFadeTop (top of the fade); now the hard cut line, so the frame break is cut where the art ends
+  // where the art stops above the info panel (a hard cut, so the frame break is cut where the art ends)
   const panelTop = thin ? -1 + L.info.h : inspect ? L.inspect.panelTop : L.hand.panelTop;
   {
     const art = canvas();
@@ -551,13 +551,6 @@ export async function renderCard(s) {
       ag.globalAlpha = 1;
     }
     if (standard && !inspectMask && bg && s.infoPanel !== false) {
-      /* NO-ART-FADE: the gradient fade, replaced by a hard cut at the panel top
-      const fade = ag.createLinearGradient(0, Y(L.artFadeTop), 0, Y(L.artFadeBottom));
-      fade.addColorStop(0, "rgba(0,0,0,1)");
-      fade.addColorStop(1, "rgba(0,0,0,0)");
-      ag.fillStyle = fade;
-      ag.fillRect(0, 0, CARD_W, Y(L.artFadeBottom));
-      NO-ART-FADE */
       ag.clearRect(0, Y(panelTop), CARD_W, CARD_H);
     }
     g.drawImage(art, 0, 0);
@@ -758,12 +751,12 @@ function drawRarity(g, icon, color) {
 // Label text follows the prefab's TextMeshPro objects (TMP- Card Name / Tier / Set / Serial Number,
 // TMP-GradeDescriptor): Montserrat Bold, ink rgb(52,20,101), tight letter spacing. The grade number
 // (TMP-Grade) is the game's Oswald Bold (font asset Font_Oswald-Bold).
-export const SLAB_LABELS = { holo: "Holo", white: "White", black: "Black", blackholo: "Black Holo" };
+const SLAB_LABELS = new Set(["holo", "white", "black", "blackholo"]);
 const TMP_EM = 0.11; // TMP font size -> em in card units (measured against the Alpha Edition promo slab)
 
-export async function renderSlab(card, s) {
+async function renderSlab(card, s) {
   const S = (p) => gameAsset("slab/" + p);
-  const style = SLAB_LABELS[s.slabLabel] ? s.slabLabel : "holo";
+  const style = SLAB_LABELS.has(s.slabLabel) ? s.slabLabel : "holo";
   if (!layoutCache) layoutCache = fetch(S("layout.json")).then((r) => r.json()).catch(() => null);
   const [L2, body, label, front] = await Promise.all([
     layoutCache,
@@ -857,16 +850,6 @@ async function gradeFoil(g, a, size) {
   for (let i = 0; i <= 12; i++) stop(p0 + (i / 12) * (p1 - p0), t0 + (i / 12) * (t1 - t0));
   stop(p2, t2);
   return grad;
-}
-
-function fitText(g, text, x, y, maxW) {
-  const w = g.measureText(text).width;
-  if (w <= maxW) return g.fillText(text, x, y);
-  g.save();
-  g.translate(x, y);
-  g.scale(maxW / w, 1);
-  g.fillText(text, 0, 0);
-  g.restore();
 }
 
 export async function render(s) {

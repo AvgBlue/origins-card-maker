@@ -28,6 +28,7 @@ let cardSettings = {
 
 // For change detection and rendering the card
 let lastRenderedSettings = null; // Last rendered settings
+let imagesVersion = 0;           // goes up whenever an image changes (the images aren't in the change check)
 let isRendering = false;         // Is currently rendering?
 let pendingRender = false;       // Is another render pending?
 
@@ -179,12 +180,12 @@ function paint(id, canvas) {
 }
 
 // Renders the card with the current settings and draws it on the canvas (both forms on computers)
-// skipCheck: If true, renders regardless of changes
-async function renderCard(skipCheck = false) {
+async function renderCard() {
   isRendering = true;
   const both = showBothForms();
-  const currentSettings = JSON.stringify(cardSettings) + both;
-  if (currentSettings !== lastRenderedSettings || skipCheck) {
+  // the images (data URLs, often several MB) are left out of the key: their version stands in for them
+  const currentSettings = JSON.stringify(cardSettings, (k, v) => (k in imagesBase64 ? undefined : v)) + imagesVersion + both;
+  if (currentSettings !== lastRenderedSettings) {
     lastRenderedSettings = currentSettings;
     try {
       if (both) {
@@ -218,6 +219,7 @@ function imageChange(key) {
     reader.readAsDataURL(imageFile);
     reader.onload = function (e) {
       imagesBase64[key] = e.target.result;
+      imagesVersion++;
       event.target.value = "";
       updateResult();
     };
@@ -232,6 +234,7 @@ const titleImageChange = imageChange("titleImage");
 function clearImage(key) {
   return function () {
     imagesBase64[key] = null;
+    imagesVersion++;
     updateResult();
   };
 }
@@ -325,9 +328,6 @@ window.addEventListener("resize", dockSlabPopup);
 function showTutorialPopup() {
   openPopup("tutorialPopup");
 }
-function closeTutorialPopup() {
-  closePopup("tutorialPopup");
-}
 
 
 // Resets the background to default
@@ -338,7 +338,6 @@ function clearBackground() {
 }
 
 
-// Downloads the card as PNG: both forms on computers, the shown form on phones
 // Downloads one card as PNG: the Download button under each card on wide screens passes its
 // form; the one under a single card (no form given) saves the form that is shown
 function downloadCard(form) {
@@ -349,6 +348,10 @@ function downloadCard(form) {
   const id = both && shown === "art" ? "cardImageArt" : "cardImage";
   const suffix = shown === "art" ? `-art${$("slab").checked ? "-slab" : ""}` : "-info"; // only the Art form goes in the slab
   $(id).toBlob((blob) => {
+    if (!blob) {
+      alert("Download failed: the card could not be saved as an image.");
+      return;
+    }
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = `${base}${suffix}.png`;
@@ -491,10 +494,12 @@ async function importCardFile(file) {
     const slab = card.slab || {};
     const frame = card.frame || {};
 
-    const setVal = (id, value) => { const el = $(id); if (el != null && value != null) el.value = value; };
-    const setChk = (id, value) => { const el = $(id); if (el != null && value != null) el.checked = !!value; };
+    // a value missing from the file puts the field back to its default (not what the last card had)
+    const setVal = (id, value) => { const el = $(id); if (el != null) el.value = value ?? el.defaultValue; };
+    const setChk = (id, value) => { const el = $(id); if (el != null) el.checked = value == null ? el.defaultChecked : !!value; };
     setVal("name", nameObj.text || "");
     setVal("fontSelect", nameObj.font || "Alphakind");
+    if ($("fontSelect").selectedIndex === -1) $("fontSelect").value = "game"; // a font this version doesn't have
     setVal("nameColor", nameObj.color || "#ffffff");
     setVal("nameOutlineColor", nameObj.outlineColor || "#000000");
     setVal("nameZoom", nameObj.zoom ?? 100);
@@ -558,9 +563,9 @@ async function importCardFile(file) {
     imagesBase64.mainImage = await loadImageFile(mainImg.file);
     imagesBase64.foregroundImage = await loadImageFile((images.foreground || {}).file);
     imagesBase64.frameBreakImage = await loadImageFile((images.frameBreak || {}).file);
+    imagesVersion++;
 
     updateResult();
-    renderCard(true);
   } catch (err) {
     alert("Import failed: " + err.message);
     console.error(err);
@@ -701,21 +706,17 @@ function hideCreditsPopup(source) {
 }
 
 // Drag the card preview to move the image (offsets are in card pixels)
-const cardCanvas = $("cardImage");
-cardCanvas.ondragstart = function () {
-  return false;
-};
-var isDragging = false;
-var downPosition = { x: 0, y: 0, ox: 0, oy: 0 };
-const canvasScale = () => cardCanvas.width / cardCanvas.getBoundingClientRect().width;
+let isDragging = false;
+let downPosition = { x: 0, y: 0, ox: 0, oy: 0, scale: 1 };
 
-function dragStart(x, y) {
+// scale: canvas pixels per screen pixel of the canvas dragged (the Art canvas is bigger with the slab)
+function dragStart(canvas, x, y) {
   isDragging = true;
-  downPosition = { x, y, ox: offsetX, oy: offsetY };
+  downPosition = { x, y, ox: offsetX, oy: offsetY, scale: canvas.width / canvas.getBoundingClientRect().width };
 }
 function dragMove(x, y) {
   if (!isDragging) return;
-  const s = canvasScale();
+  const s = downPosition.scale;
   offsetX = Math.round(downPosition.ox + (x - downPosition.x) * s);
   offsetY = Math.round(downPosition.oy + (y - downPosition.y) * s);
   updateResult();
@@ -723,9 +724,9 @@ function dragMove(x, y) {
 const dragEnd = () => (isDragging = false);
 
 // Mouse and touch events, on both previews (Info and Art)
-for (const c of [cardCanvas, $("cardImageArt")]) {
+for (const c of [$("cardImage"), $("cardImageArt")]) {
   c.ondragstart = () => false;
-  c.addEventListener("mousedown", (e) => dragStart(e.clientX, e.clientY));
+  c.addEventListener("mousedown", (e) => dragStart(c, e.clientX, e.clientY));
   c.addEventListener("mousemove", (e) => dragMove(e.clientX, e.clientY));
   c.addEventListener("mouseup", dragEnd);
   c.addEventListener("mouseleave", dragEnd);
@@ -734,7 +735,7 @@ for (const c of [cardCanvas, $("cardImageArt")]) {
     updateResult();
   });
   c.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) dragStart(e.touches[0].clientX, e.touches[0].clientY);
+    if (e.touches.length === 1) dragStart(c, e.touches[0].clientX, e.touches[0].clientY);
   });
   c.addEventListener(
     "touchmove",
@@ -759,7 +760,6 @@ Object.assign(window, {
   clearMainImage,
   clearFrameBreakImage,
   clearTitleImage,
-  setLayout,
   setStyle,
   setForm,
   setSlab,
@@ -771,9 +771,7 @@ Object.assign(window, {
   downloadCard,
   exportCard,
   importCard,
-  importCardFile,
   showTutorialPopup,
-  closeTutorialPopup,
   showCreditsPopup,
   hideCreditsPopup,
 });

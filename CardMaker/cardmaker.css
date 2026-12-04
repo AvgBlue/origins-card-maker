@@ -262,14 +262,6 @@ a.default-button:hover, a.default-button:focus {
     z-index: 1100;
     visibility: hidden;
 }
-.patreon-logo {
-    filter: invert(1);
-    transition: filter 0.2s;
-}
-a.default-button:hover .patreon-logo,
-a.default-button:focus .patreon-logo {
-    filter: invert(0);
-}
 /* Preview (canvas) drag & drop zones */
 .preview-drop-zone {
     position: absolute;
@@ -555,17 +547,6 @@ hr {
     /* the two cards also grow with the window, up to 560px each */
     .card-pair .result-div { width: clamp(380px, calc((100vw - 600px) / 2), 560px); }
     .card-caption { font-size: 1em; }
-}
-
-/* small caption over a group of editor controls */
-.editor-note {
-    align-self: stretch;
-    margin: 6px 0 0;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.6);
-    font: 800 0.75rem 'Montserrat', sans-serif;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
 }
 
 /* Responsive card boxes: 90% of the biggest size the window allows. A box is never taller than
