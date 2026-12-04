@@ -686,9 +686,13 @@ async function renderCard(s) {
   }
 
   // 8a. edition badge (the game's SPR_Edition pill): on the Art card above the credits, on the Info
-  //     card between power and health (each form has its own switch in Card Details)
+  //     card between power and health, or for a spell (no stats) where the Art card has it (each
+  //     form has its own switch in Card Details)
   if (editionBadge) {
-    const e = artForm ? L.artView.edition : L.artView.infoEdition;
+    // a spell has no stats: its Info badge sits where the game puts it on the Art card, on the edge
+    // of the text box and the bottom border
+    const artPlace = artForm || type === "spell";
+    const e = artPlace ? L.artView.edition : L.artView.infoEdition;
     const pill = canvas(U(e.w), U(e.h));
     const pg = pill.getContext("2d");
     pg.drawImage(editionBadge, 0, 0, pill.width, pill.height);
@@ -700,7 +704,7 @@ async function renderCard(s) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#fff";
-    g.letterSpacing = `${U(artForm ? 0.006 : 0.012)}px`;
+    g.letterSpacing = `${U(artPlace ? 0.006 : 0.012)}px`;
     g.fillText(s.edition.toUpperCase(), X(0), Y(e.y) + U(0.003));
     g.letterSpacing = "0px";
   }
