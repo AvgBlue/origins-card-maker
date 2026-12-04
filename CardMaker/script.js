@@ -164,16 +164,16 @@ function setSideBySide(on) {
   requestAnimationFrame(() => { fitEditor(); dockSlabPopup(); });
 }
 
-// With the cards side by side (computers), scale the editor so it fits the window's height next to
-// them, like the cards do: smaller laptop screens get smaller controls. It keeps the size the CSS gives
-// it on computers (zoom 1.3) when that fits, and never goes below 70%; with one card (phones, small
-// windows) the editor sits below the card at its CSS size.
+// On computers (wide screens, one card or both side by side), scale the editor so it fits the
+// window's height next to the card(s), like the cards do: smaller laptop screens get smaller controls.
+// It keeps the size the CSS gives it on computers (zoom 1.3) when that fits, and never goes below 70%;
+// on smaller windows and phones it keeps its CSS size.
 const EDITOR_MIN_SCALE = 0.7;
 function fitEditor() {
   const editor = document.querySelector(".editor-div");
   if (!editor) return;
   editor.style.zoom = "";
-  if (!showBothForms()) return;
+  if (!wideScreen.matches) return;
   const cssScale = parseFloat(getComputedStyle(editor).zoom) || 1; // the CSS size for this window width
   const natural = editor.getBoundingClientRect().height / cssScale; // on-screen height at 100%
   // the window's height, minus the space above the editor and the Credits / Tutorial links below it
