@@ -436,6 +436,11 @@ function cardSetLine(s) {
   return (s.cardSetLine ?? s.setLine ?? "").toUpperCase();
 }
 
+// the card's rarity: the one picked, or Auto (Legendary cards: legendary, the rest: common)
+function cardRarity(s) {
+  return RARITIES.has(s.rarity) ? s.rarity : s.legendary ? "legendary" : "common";
+}
+
 // ---------- the card ----------
 async function renderCard(s) {
   const type = s.type === "spell" ? "spell" : "unit";
@@ -468,7 +473,7 @@ async function renderCard(s) {
   const breakView = artForm ? "break" : s.frameBreak ? "infobreak" : null; // frame break: Art form, or Info if asked
   const C = (p) => gameAsset("core/" + p + ".png");
 
-  const rarity = RARITIES.has(s.rarity) ? s.rarity : s.legendary ? "legendary" : "common";
+  const rarity = cardRarity(s);
   const [shape, artMask, inspectMask, panelMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, separator, subtype, editionBadge, rarityIcon, breakMask, strokeMask] =
     await Promise.all([
       loadImage(F(`${FT}shape.png`)),
@@ -806,14 +811,15 @@ async function renderSlab(card, s) {
   };
   g.textAlign = "left";
   line((s.name || "").toUpperCase(), T.name);
-  line((s.saga || "").toUpperCase(), T.tier);
+  line(cardRarity(s).toUpperCase(), T.tier); // the tier line is the rarity, as in the game
   line((s.setLine || "").toUpperCase(), T.set);
   g.textAlign = "center";
   const foil = (s.grade || "").trim() === "10" ? await gradeFoil(g, T.grade, px(T.grade.size)) : null;
   if (foil) g.fillStyle = foil;
   line(s.grade || "", T.grade, 700, -0.06, px(T.grade.size) * 2.2, "Oswald"); // TMP spacing -6
   g.fillStyle = ink;
-  line((s.gradeLabel || "").toUpperCase(), T.gradeLabel, 700, -0.08, px(3.9));
+  // the grade name: the text typed in Grade label, or (left empty) the game's name for the grade
+  line((s.gradeLabel?.trim() || gradeName(s.grade)).toUpperCase(), T.gradeLabel, 700, -0.08, px(3.9));
   if (s.serial) {
     g.save();
     g.translate(T.serial.x, T.serial.y);
@@ -824,6 +830,14 @@ async function renderSlab(card, s) {
   g.letterSpacing = "0px";
   if (front) g.drawImage(front, 0, 0);
   return out;
+}
+// The grade's name under the number, from the game's CardGradingConfig (DefaultCardGradingConfig):
+// each name starts at its MinimumValue, grades run 1 to 10.
+const GRADE_NAMES = [[10, "Pristine"], [9, "Mint"], [8, "Near Mint+"], [7, "Near Mint"], [6, "Excellent"],
+  [5, "Very Good"], [4, "Good"], [2, "Fair"], [1, "Poor"]];
+export function gradeName(grade) {
+  const n = parseFloat(grade);
+  return Number.isFinite(n) ? GRADE_NAMES.find(([min]) => n >= min)?.[1] ?? "" : "";
 }
 let layoutCache = null;
 

@@ -17,7 +17,7 @@ Open `CardMaker/index.html` through a local web server: run `python3 tools/serve
 - Style: the game's card styles, each a border (normal or thin) paired with an art layout (Standard, LowProfile, Ghost, NoFrame, NoFrame Thin, Alt: the game's art masks), with a see-through text panel on the full-art styles, and an optional frame break on the Info form
 - Two forms per card, as in the game: Info (rules text, stats, Good/Evil tag) and Art (name logo, edition badge, set / illustrator / footer lines and rarity symbol), shown side by side on wide screens
 - Background colour
-- Graded slab rendered from the game's own slab model (CardSlab3D): holo, white, black or black holo label with name, tier, set, sideways serial and grade (in the game's Oswald Bold; a 10 gets the rainbow foil grade)
+- Graded slab rendered from the game's own slab model (CardSlab3D): holo, white, black or black holo label with name, tier (from the card's rarity), set, sideways serial and grade with its name (the game's 1-10 scale: Poor to Pristine) (in the game's Oswald Bold; a 10 gets the rainbow foil grade)
 - Export / import `.origcard` files (zip with card.json + images), download as PNG
 
 ## Game assets
