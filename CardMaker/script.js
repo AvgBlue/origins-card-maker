@@ -1,7 +1,7 @@
 // Based on joshey40's Custom Marvel Snap Card Maker (MIT): https://github.com/joshey40/joshey40.github.io
 // The editor, popups, import/export and drag & drop follow his code; the card itself is drawn by
 // ../scripts/render.js from layers extracted from the Origins TCG client.
-import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES } from "../scripts/render.js";
+import { render, gameAsset, loadTextSprites, drawFinishPreview, isHexColor, FRAME_COLORS, FRAME_FINISHES, FINISH_STRENGTH, finishStrength, LAYOUT_NAMES, gradeName } from "../scripts/render.js";
 
 
 // Stores the image sources for the card: data URLs from uploads (the starting art is Dracula's
@@ -37,6 +37,8 @@ const $ = (id) => document.getElementById(id);
 
 // Updates the settings based on the current input values and requests a new render
 function updateResult() {
+  // the Grade label box shows the game's name for the grade until something is typed in it
+  $("gradeLabel").placeholder = `Auto (${gradeName($("grade").value) || "none"})`;
   const power = $("power").value;
   const health = $("health").value;
   Object.assign(cardSettings, {
@@ -60,7 +62,6 @@ function updateResult() {
     offsetY,
     backgroundColor: $("transparentBg").checked ? $("backgroundColor").value : "transparent",
     slab: $("slab").checked,
-    saga: $("saga").value,
     illustrator: $("illustrator").value,
     setLine: $("setLine").value,
     cardSetLine: $("cardSetLine").value,
@@ -423,7 +424,7 @@ async function exportCard() {
         background: { transparent: chk("transparentBg"), color: val("backgroundColor", "#10072b") },
         slab: {
           show: chk("slab"),
-          saga: val("saga"), label: val("slabLabel"), illustrator: val("illustrator"), setLine: val("setLine"), cardSetLine: val("cardSetLine"),
+          label: val("slabLabel"), illustrator: val("illustrator"), setLine: val("setLine"), cardSetLine: val("cardSetLine"),
           serial: val("serial"), gradeLabel: val("gradeLabel"), grade: val("grade"), footer: val("footer"), edition: val("edition"), showEdition: chk("showEdition"),
           artFooterColor: cardSettings.artFooterColor,
         },
@@ -515,7 +516,7 @@ async function importCardFile(file) {
     setChk("transparentBg", background.transparent);
     setVal("backgroundColor", background.color || "#10072b");
     setChk("slab", slab.show);
-    ["saga", "illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
+    ["illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
     setVal("cardSetLine", slab.cardSetLine ?? slab.setLine); // older files: one set line for slab and card
     $("showEdition").checked = slab.showEdition !== false; // older files: on
     setVal("slabLabel", slab.label || (slab.dark ? "black" : "holo")); // older files had a "dark" tick box
