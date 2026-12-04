@@ -316,18 +316,21 @@ const FINISH_STRENGTH = { plain: 1, pattern: 1.5, foil: 1, scales: 1.5, webs: 1.
 const STROKE_DARKEN = 0.6; // outline brightness compared to the frame colour
 const STROKE_ALPHA = 0.2;  // 20% opaque = 80% transparent
 // Tinting reads and writes every pixel of the full-size frame, so the last few results are kept
-// (keyed by frame image, colour, strength and size): re-renders for other edits reuse them.
+// (keyed by frame image, colours, strength and size): re-renders for other edits reuse them.
+// Two-tone: the frame's darker detail (pattern lines, scale / web outlines, edge shading) fades toward
+// the second colour instead of black. Black, the default, is the plain one-colour look.
 const tintCache = new Map();
-function tintFrame(frame, color, stroke, finish, width = frame.width, height = frame.height) {
+function tintFrame(frame, color, stroke, finish, color2 = "#000000", width = frame.width, height = frame.height) {
   const strength = FINISH_STRENGTH[finish] ?? 2;
-  const key = `${frame.src}|${color}|${stroke ? 1 : 0}|${strength}|${width}x${height}`;
+  const dark = isHexColor(color2) ? color2 : "#000000";
+  const key = `${frame.src}|${color}|${dark}|${stroke ? 1 : 0}|${strength}|${width}x${height}`;
   if (!tintCache.has(key)) {
-    tintCache.set(key, tintFramePixels(frame, color, stroke, strength, width, height));
+    tintCache.set(key, tintFramePixels(frame, color, stroke, strength, dark, width, height));
     if (tintCache.size > 8) tintCache.delete(tintCache.keys().next().value);
   }
   return tintCache.get(key);
 }
-function tintFramePixels(frame, color, stroke, strength, width, height) {
+function tintFramePixels(frame, color, stroke, strength, color2, width, height) {
   const tinted = canvas(width, height);
   const ctx = tinted.getContext("2d");
   ctx.drawImage(frame, 0, 0, width, height);
@@ -355,6 +358,7 @@ function tintFramePixels(frame, color, stroke, strength, width, height) {
   }
   ref /= 255;
   const rgb = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16));
+  const rgb2 = [1, 3, 5].map((offset) => parseInt(color2.slice(offset, offset + 2), 16));
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] === 0) continue;
     // 1 = outline: darker frame colour (boosted so its soft edge against the body leaves no seam)
@@ -363,7 +367,8 @@ function tintFramePixels(frame, color, stroke, strength, width, height) {
       const grey = data[i + channel];
       const d = (grey / 255 - ref) * strength;
       const base = rgb[channel];
-      const recoloured = d > 0 ? base + (255 - base) * Math.min(1, d) : base * Math.max(0, 1 + d);
+      // lighter than the body: toward white; darker: toward the second colour (black by default)
+      const recoloured = d > 0 ? base + (255 - base) * Math.min(1, d) : base + (rgb2[channel] - base) * Math.min(1, -d);
       data[i + channel] = recoloured * (1 - k) + base * STROKE_DARKEN * k;
     }
     data[i + 3] *= 1 - k * (1 - STROKE_ALPHA);
@@ -395,7 +400,7 @@ export function cardStyle(s) {
   return { thin, layout };
 }
 
-export async function drawFinishPreview(target, { type, form, frameColor, ...style }, finish) {
+export async function drawFinishPreview(target, { type, form, frameColor, frameColor2, ...style }, finish) {
   const { thin } = cardStyle(style);
   const prefix = `${type}${thin ? "_full" : ""}_`;
   const [shape, frame, stroke] = await Promise.all([
@@ -411,7 +416,7 @@ export async function drawFinishPreview(target, { type, form, frameColor, ...sty
   ctx.fillStyle = thin && form === "art" ? frameHex(frameColor) : FRAME_BG;
   ctx.fillRect(0, 0, width, height);
   ctx.globalCompositeOperation = "source-over";
-  const layer = tintFrame(frame, frameHex(frameColor), stroke, finish, width, height);
+  const layer = tintFrame(frame, frameHex(frameColor), stroke, finish, frameColor2, width, height);
   ctx.drawImage(layer, 0, 0, width, height);
 }
 
@@ -494,7 +499,7 @@ export async function renderCard(s) {
     g.fillRect(0, 0, CARD_W, CARD_H);
     g.globalCompositeOperation = "source-over";
   }
-  const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask, finish) : frame;
+  const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask, finish, s.frameColor2) : frame;
   // The thin (low-profile) frame sits behind the artwork on both forms, so the art covers it where
   // the style's window reaches (Ghost, NoFrame) and both forms show the same border.
   if (thin && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);

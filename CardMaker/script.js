@@ -21,6 +21,7 @@ var offsetY = 0;
 // Global state for card settings (passed straight to render())
 let cardSettings = {
   frameColor: document.getElementById("frameColor").defaultValue,
+  frameColor2: document.getElementById("frameColor2").defaultValue, // two-tone: black = one colour
   frameFinish: "plain",
 };
 
@@ -378,7 +379,7 @@ async function exportCard() {
         description: { raw: val("description", "") },
         alignment: val("alignment", "none"),
         legendary: chk("legendary"),
-        frame: { color: cardSettings.frameColor, finish: cardSettings.frameFinish, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), panelColor: val("panelColor", "#250f39"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
+        frame: { color: cardSettings.frameColor, color2: cardSettings.frameColor2, finish: cardSettings.frameFinish, border: val("border", "normal"), layout: val("layout", "standard"), frameBreak: chk("frameBreak"), panelColor: val("panelColor", "#250f39"), fullArt: val("border") === "thin" || val("layout") !== "standard", form: val("cardForm", "info"), rarity: val("rarity", "auto"), panelOpacity: safeNum(val("panelOpacity", 70), 70) },
         images: {
           main: {
             file: imageRef(imagesBase64.mainImage, "main.png"),
@@ -495,6 +496,8 @@ async function importCardFile(file) {
     cardSettings.frameColor = legacyColor ? FRAME_COLORS[frame.color]
       : isHexColor(frame.color) ? frame.color : $("frameColor").defaultValue;
     setVal("frameColor", cardSettings.frameColor);
+    cardSettings.frameColor2 = isHexColor(frame.color2) ? frame.color2 : $("frameColor2").defaultValue; // older files: black
+    setVal("frameColor2", cardSettings.frameColor2);
     cardSettings.frameFinish = Object.hasOwn(FRAME_FINISHES, frame.finish) ? frame.finish : "plain";
     // older files: "view: inspect", or a full-art card with no stats and no rules text, was the Art form
     const oldArt = frame.view === "inspect" || (frame.fullArt && stats.showCostPower === false && !((card.description || {}).raw || "").trim());
@@ -734,6 +737,7 @@ Object.assign(window, {
   setForm,
   setSlab,
   setFrameBreak,
+  resetFrameColor2,
   resetPanelColor,
   selectSlab,
   closePopup,
@@ -758,6 +762,15 @@ $("frameColor").addEventListener("change", (event) => {
   cardSettings.frameColor = event.target.value;
   updateResult();
 });
+$("frameColor2").addEventListener("change", (event) => {
+  cardSettings.frameColor2 = event.target.value;
+  updateResult();
+});
+// second frame colour back to black (the one-colour look)
+function resetFrameColor2() {
+  $("frameColor2").value = cardSettings.frameColor2 = $("frameColor2").defaultValue;
+  updateResult();
+}
 
 $("selectFinishButton").addEventListener("click", () => {
   const options = $("finishOptions");
