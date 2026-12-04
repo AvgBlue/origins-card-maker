@@ -552,7 +552,8 @@ hr {
     .card-column { position: sticky; top: 10px; }
 }
 @media (min-width: 1280px) {
-    .editor-div { zoom: 1.3; }
+    /* a little room above the editor (script.js fitEditor counts it when fitting the editor to the window) */
+    .editor-div { zoom: 1.3; margin-top: 16px; }
     .page-links { zoom: 1.2; }
     /* the two cards also grow with the window, up to 560px each */
     .card-column.both .card-pair .result-div { width: clamp(380px, calc((100vw - 600px) / 2), 560px); }
