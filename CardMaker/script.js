@@ -120,15 +120,19 @@ function resetPanelColor() {
 // the form a switch is for: "info", "art", or the form shown ("current")
 const formOf = (form) => (form === "info" || form === "art" ? form : $("cardForm").value === "art" ? "art" : "info");
 
-// Frame break switches by the cards (the settings live in the hidden #frameBreak / #frameBreakArt boxes)
-function setFrameBreak(on, form) {
-  $(formOf(form) === "art" ? "frameBreakArt" : "frameBreak").checked = on;
+// Frame break switches by the cards: one setting for both forms, so swapping Info / Art keeps it
+// (hidden #frameBreak and #frameBreakArt stay in step; saved files keep both fields)
+function setFrameBreak(on) {
+  $("frameBreak").checked = on;
+  $("frameBreakArt").checked = on;
   updateResult();
 }
 
-// Slab switches by the cards (hidden #slab for the Art form, #slabInfo for the Info form)
-function setSlab(on, form) {
-  $(formOf(form) === "art" ? "slab" : "slabInfo").checked = on;
+// Slab switches by the cards: one setting for both forms, so swapping Info / Art keeps it
+// (hidden #slab and #slabInfo stay in step; saved files keep both fields)
+function setSlab(on) {
+  $("slab").checked = on;
+  $("slabInfo").checked = on;
   updateResult();
 }
 
@@ -536,8 +540,10 @@ async function importCardFile(file) {
     setVal("imageZoom", mainImg.zoom ?? 0);
     setChk("transparentBg", background.transparent);
     setVal("backgroundColor", background.color || "#10072b");
-    setChk("slab", slab.show);
-    $("slabInfo").checked = !!slab.showInfo; // older files: the Info form was never slabbed
+    // one slab switch for both forms: files saved with only one form slabbed show the slab on both
+    const slabOn = !!(slab.show || slab.showInfo);
+    $("slab").checked = slabOn;
+    $("slabInfo").checked = slabOn;
     $("showEditionInfo").checked = !!slab.showEditionInfo; // older files: no badge on Info
     ["illustrator", "setLine", "serial", "gradeLabel", "grade", "footer", "edition"].forEach((k) => setVal(k, slab[k]));
     setVal("cardSetLine", slab.cardSetLine ?? slab.setLine); // older files: one set line for slab and card
@@ -562,8 +568,10 @@ async function importCardFile(file) {
     setVal("cardForm", frame.form === "art" || (!frame.form && oldArt) ? "art" : "info");
     setVal("rarity", frame.rarity || "auto");
     $("panelOpacity").disabled = true; // so the saved slider value is applied below
-    $("frameBreak").checked = !!frame.frameBreak;
-    $("frameBreakArt").checked = frame.frameBreakArt !== false; // older files: the Art form always broke out
+    // one frame break switch for both forms (older files: the Art form always broke out)
+    const breakOn = !!frame.frameBreak || frame.frameBreakArt !== false;
+    $("frameBreak").checked = breakOn;
+    $("frameBreakArt").checked = breakOn;
     setVal("panelColor", isHexColor(frame.panelColor) ? frame.panelColor : $("panelColor").defaultValue); // older files: the game's purple
     // older files only had "fullArt": thin border + LowProfile layout
     setLayout(

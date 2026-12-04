@@ -202,7 +202,7 @@
                     <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (Info form, not for the Standard layout)" class="default-slider" style="width: 74px;" oninput="updateResult()">
                 </div>
                 <!-- Frame break on each form: set with the switches by the card -->
-                <input type="checkbox" id="frameBreak" name="frameBreak" hidden>
+                <input type="checkbox" id="frameBreak" name="frameBreak" hidden checked>
                 <input type="checkbox" id="frameBreakArt" name="frameBreakArt" hidden checked>
                 <!-- the text box colour and the background, side by side -->
                 <div class="editor-pair">
@@ -214,7 +214,7 @@
                     <input type="color" id="backgroundColor" name="backgroundColor" class="default-input" value="#10072b" title="Background colour" oninput="updateResult()">
                     <button class="default-button reset-button" title="Reset background" onclick="clearBackground()"></button>
                 </div>
-                <!-- each form's slab is turned on by the Slab switch by that card; these hidden boxes hold the settings -->
+                <!-- the Slab switches by the cards set both of these together (one slab setting for both forms) -->
                 <input type="checkbox" id="slab" name="slab" hidden>
                 <input type="checkbox" id="slabInfo" name="slabInfo" hidden>
                 <hr>
@@ -319,7 +319,7 @@
             <p><b>Text box</b> sets the colour of the Info card's text box (solid on Standard, see-through on the other styles). The button next to it puts back the game's dark purple.</p>
             <h2>Background and Slab:</h2>
             <p>Tick Background to put a solid colour behind the card instead of transparency; the button next to it resets it.</p>
-            <p>Turn on the <b>Slab</b> switch below a card to show it in the game's graded slab. Info and Art each have their own switch.</p>
+            <p>Turn on the <b>Slab</b> switch below a card to show it in the game's graded slab. One switch for both forms: it stays as set when you swap between Info and Art.</p>
             <p>The <b>Edit</b> button next to that switch opens Card Details. <i>Slab label</i> picks the label (Holo, White, Black or Black Holo) and its text: the set line, the serial printed sideways and the grade (its name, like Mint or Pristine, follows the number as in the game unless you type your own in Grade label); the card name comes from Name and the tier line from Rarity. <i>Art card details</i> holds the text printed on the Art card: its own set line (short, like "M&amp;L #013", separate from the slab's), the illustrator, footer and edition, the <b>Rarity</b> symbol and the <b>Footer color</b>. <i>Edition</i> holds the badge text and a switch for each form: on Info it sits between power and health, on Art above the credits. On a wide screen Card Details opens over the Info card, so you can watch the Art card change as you type.</p>
             <h2>Download, Import and Export:</h2>
             <p><b>Download</b> saves the card shown as a PNG; on a wide screen each card has its own button. <b>Export</b> saves your card as a .origcard file with all its settings and uploaded images, so you can come back to it or share it. <b>Import</b> loads one back, and you can also drop a .origcard file onto the cards or the settings.</p>
