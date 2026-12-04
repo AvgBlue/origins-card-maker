@@ -52,8 +52,13 @@ const FRAME_BG = "rgb(37,15,57)";
 
 // Layout from CardRoot_SkinPart / CF00000 frame skins (card units)
 const L = {
-  mana: { x: -0.564, y: 0.872, size: 0.384, sizeLegendary: 0.59, font: 2.5 * PT },
+  mana: { x: -0.564, y: 0.872, size: 0.384, sizeLegendary: 0.59, font: 3.3 * PT, spacing: -0.05, shadow: 0 },
   power: { icon: { x: -0.21, y: -0.827, w: 0.209, h: 0.2915 }, textRight: -0.33, y: -0.811, font: 3.6 * PT },
+  // power / health underlay (card units), from the game's material: _UnderlayOffset (0.7, -0.6) and
+  // _UnderlayDilate 0.15, times _ScaleRatioC 0.583 and _GradientScale 21 atlas texels, at 100 texels per
+  // em (Montserrat-Bold SDF point size), times the number's em (L.power.font)
+  // off by default: drawn as a thin offset copy it shows as stepped double edges beside the outline
+  statShadow: { x: 0, y: 0, w: 0 },
   health: { icon: { x: 0.23, y: -0.826, w: 0.2244, h: 0.2112 }, textLeft: 0.32, y: -0.811, font: 3.6 * PT },
   name: { y: 0.1, w: 1.22, font: 1.05 * PT, plateW: 1.0 },
   separator: { y: -0.105, w: 1.036, h: 0.0264 },
@@ -660,12 +665,37 @@ async function renderCard(s) {
   if (stats) {
     const gemLayer = canvas();
     const gg = gemLayer.getContext("2d");
+    const font = L.mana.font;
+    const shadow = L.mana.shadow;
     const gs = s.legendary ? L.mana.sizeLegendary : L.mana.size;
-    place(gg, gem, L.mana.x, L.mana.y, gs, gs);
-    gg.font = `900 ${U(L.mana.font)}px Montserrat, sans-serif`;
+    // both gem sprites are 256 x 256 in the game (gs is that square); the extracted PNGs are trimmed
+    // to what they draw (the plain gem to 214 x 254, centred), so scale them per source pixel; drawn
+    // as a square, the plain gem came out ~19% too wide
+    const gp = gs / 256;
+    if (gem) place(gg, gem, L.mana.x, L.mana.y, gem.width * gp, gem.height * gp);
+    // the cost number as the game draws it (TMP-Mana): Montserrat Black (TMP size 2.5, which with that
+    // font asset comes out about half the gem tall: matched by eye to game captures), character spacing
+    // -5, white with a thick dark edge (the game's underlay; L.mana.shadow can push it down and to the
+    // left, set to 0 by eye against game captures)
+    const cost = String(s.cost ?? "");
+    const cx = X(L.mana.x), cy = Y(L.mana.y) + U(0.008);
+    // a long cost (10 and up) shrinks to fit inside the gem
+    let fs = U(font);
+    // (fit the drawn number, outline and shadow included, in the inner part of the gem)
+    const fit = U((gem ? gem.width * gp : gs) * 0.72);
+    const edge = (f) => U(0.045) * (f / U(font)) + U(shadow);
+    for (let i = 0; i < 3; i++) {
+      gg.font = `900 ${fs}px Montserrat, sans-serif`;
+      gg.letterSpacing = `${fs * L.mana.spacing}px`;
+      const w = gg.measureText(cost).width + edge(fs);
+      if (w > fit) fs *= fit / w;
+    }
+    const k = fs / U(font); // outline and shadow shrink with the number
     gg.textAlign = "center";
     gg.textBaseline = "middle";
-    outlined(gg, String(s.cost ?? ""), X(L.mana.x), Y(L.mana.y) + U(0.008), "#fff", "#1a0b2b", U(0.022));
+    const sh = U(shadow) * k;
+    outlined(gg, cost, cx - sh, cy + sh, "#05000a", "#05000a", U(0.045) * k);
+    outlined(gg, cost, cx, cy, "#fff", "#05000a", U(0.02) * k);
     g.drawImage(gemLayer, 0, 0);
     if (s.slab) out.gem = gemLayer;
   }
@@ -786,12 +816,22 @@ async function renderCard(s) {
       // the panel or the art, with their own dark outline
       place(g, power, L.power.icon.x, L.power.icon.y, L.power.icon.w, L.power.icon.h);
       place(g, health, L.health.icon.x, L.health.icon.y, L.health.icon.w, L.health.icon.h);
+      // the game's material (Montserrat-Bold Atlas Material) gives the numbers a dark outline and a
+      // dark underlay pushed right and down (_UnderlayOffset 0.7, -0.6); s.statTune: the editor's
+      // shadow sliders (right, down, thickness)
+      const st = s.statTune || {};
+      const dx = U(st.statShadowX ?? L.statShadow.x), dy = U(st.statShadowY ?? L.statShadow.y);
+      const sw = U(st.statShadowW ?? L.statShadow.w), ow = U(0.042);
       g.font = `700 ${U(L.power.font)}px Montserrat, sans-serif`;
       g.textBaseline = "middle";
+      const stat = (text, x, y) => {
+        if (dx || dy || sw) outlined(g, text, x + dx, y + dy, "#05000a", "#05000a", sw);
+        outlined(g, text, x, y, "#fff", "#05000a", ow);
+      };
       g.textAlign = "right";
-      outlined(g, String(s.power ?? ""), X(L.power.textRight), Y(L.power.y), "#fff", "#000", U(0.042));
+      stat(String(s.power ?? ""), X(L.power.textRight), Y(L.power.y));
       g.textAlign = "left";
-      outlined(g, String(s.health ?? ""), X(L.health.textLeft), Y(L.health.y), "#fff", "#000", U(0.042));
+      stat(String(s.health ?? ""), X(L.health.textLeft), Y(L.health.y));
     }
   }
   if (s.slab) out.cardShape = shape; // for renderSlab: the card's own outline, which its overlay leaves alone

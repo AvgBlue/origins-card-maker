@@ -588,3 +588,9 @@ hr {
 @media (max-width: 1279px) {
     .card-pair .result-div { width: auto; }
 }
+
+/* the attack / health tuning sliders: label, slider, value per row */
+.stat-tune { display: grid; grid-template-columns: auto 1fr 3.6em; align-items: center; gap: 2px 8px; color: #fff; font: 600 0.8rem 'Montserrat', sans-serif; margin: 6px 0; }
+.stat-tune .default-slider { width: 100%; }
+.stat-tune button { grid-column: 1 / -1; justify-self: center; }
+.stat-tune h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.85rem; color: #c9b8ff; }

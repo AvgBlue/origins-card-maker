@@ -35,6 +35,22 @@ let pendingRender = false;       // Is another render pending?
 const $ = (id) => document.getElementById(id);
 
 
+// The attack / health shadow sliders: their values go to render() as s.statTune, and each shows its value
+const STAT_TUNE = ["statShadowX", "statShadowY", "statShadowW"];
+function statTune() {
+  const t = {};
+  for (const id of STAT_TUNE) {
+    t[id] = Number($(id).value);
+    $(id + "Value").textContent = t[id].toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+  }
+  return t;
+}
+function resetStatTune() {
+  for (const id of STAT_TUNE) $(id).value = $(id).dataset.default;
+  updateResult();
+}
+
+
 // Updates the settings based on the current input values and requests a new render
 function updateResult() {
   // the Grade label box shows the game's name for the grade until something is typed in it
@@ -49,6 +65,7 @@ function updateResult() {
     nameZoom: $("nameZoom").value / 100,
     nameOffsetY: $("nameOffsetY").value * 2,
     cost: $("cost").value,
+    statTune: statTune(),
     power,
     health,
     // Like the original: no Power (and no Health) turns the card into a Spell
@@ -780,6 +797,7 @@ for (const c of [$("cardImage"), $("cardImageArt")]) {
 // Attach to the global window object (used by the inline handlers in index.html)
 Object.assign(window, {
   updateResult,
+  resetStatTune,
   mainImageChange,
   frameBreakImageChange,
   titleImageChange,
