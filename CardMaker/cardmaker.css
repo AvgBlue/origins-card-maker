@@ -424,7 +424,8 @@ hr {
 
 /* the card with its Info / Art switch below it (same on every screen size) */
 .card-column { display: flex; flex-direction: column; align-items: center; }
-.card-column .card-controls { order: 1; margin-bottom: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.card-column .card-controls { order: 1; margin-bottom: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.card-controls-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
 /* the Slab switch: shown with the Art form (below the single card, or under the Art card on wide screens) */
 .slab-switch {
     display: flex;
@@ -437,10 +438,10 @@ hr {
     cursor: pointer;
 }
 .slab-switch.is-on .form-switch-label { color: #fff; }
-.card-controls:not(.is-art) .slab-group { display: none; }
-/* the Info form's Frame break switch: by the Info card, or below the single card while it shows Info */
+/* the Frame break switch: below the card shown, or under each card side by side */
 .break-group { display: flex; align-items: center; }
-.card-controls.is-art .break-group { display: none; }
+/* Side by side needs room for two cards: hidden on narrower windows (same 1280px breakpoint as script.js) */
+@media (max-width: 1279px) { .side-switch { display: none; } }
 /* the Slab switch with its Edit button (the slab's label) */
 .slab-group { display: flex; align-items: center; gap: 6px; }
 .slab-edit, .card-download {
@@ -455,7 +456,8 @@ hr {
     color: rgba(255, 255, 255, 0.85);
 }
 .slab-edit:hover, .card-download:hover { background-color: rgba(255, 255, 255, 0.15); color: #fff; }
-.art-controls, .info-controls { display: none; justify-content: center; align-items: center; gap: 10px; margin-top: 8px; min-height: 38px; }
+.art-controls, .info-controls { display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; min-height: 38px; }
+.slab-switch .form-switch-label, .slab-edit, .card-download { white-space: nowrap; }
 .card-pair { display: flex; flex-direction: row; align-items: flex-start; }
 .card-pair .result-div { width: 420px; min-width: 0; }
 .card-caption {
@@ -469,18 +471,12 @@ hr {
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
-/* room for two cards next to the editor: both forms side by side, captioned, no switch
-   (the same 1280px breakpoint is in script.js) */
-@media (min-width: 1280px) {
-    .card-column .card-controls { display: none; }
-    .art-controls, .info-controls { display: flex; }
-    .card-caption { display: block; }
-}
-/* less room (small windows, phones): one card, the form picked with the switch */
-@media (max-width: 1279px) {
-    #resultDivArt { display: none; }
-    .card-pair .result-div { width: auto; }
-}
+/* Side by side on (wide screens only, set by script.js): both forms, captioned, each with its own
+   switches; below them only the Side by side switch stays. Otherwise one card, picked with the switch. */
+.card-column.both .form-switch, .card-column.both .form-controls { display: none; }
+.card-column.both .art-controls, .card-column.both .info-controls { display: flex; }
+.card-column.both .card-caption { display: block; }
+.card-column:not(.both) #resultDivArt { display: none; }
 
 .form-switch {
     display: flex;
@@ -545,7 +541,7 @@ hr {
     .editor-div { zoom: 1.3; }
     .page-links { zoom: 1.2; }
     /* the two cards also grow with the window, up to 560px each */
-    .card-pair .result-div { width: clamp(380px, calc((100vw - 600px) / 2), 560px); }
+    .card-column.both .card-pair .result-div { width: clamp(380px, calc((100vw - 600px) / 2), 560px); }
     .card-caption { font-size: 1em; }
 }
 
@@ -563,12 +559,20 @@ hr {
 }
 .card-pair.has-slab .result-div { max-width: min(630px, calc((100vh - 180px) / 1.61 * 0.9)); }
 .card-pair .result-div canvas { margin: auto 0; }
+/* one card: the switches are below it (two rows, about 230px with the title) */
+.card-column:not(.both) .card-pair .result-div { max-width: min(630px, calc((100vh - 230px) / 1.29 * 0.9)); }
+.card-column:not(.both) .card-pair.has-slab .result-div { max-width: min(630px, calc((100vh - 230px) / 1.61 * 0.9)); }
 @media (min-width: 1280px) {
-    .card-pair { align-items: stretch; }
+    .card-column:not(.both) .card-pair .result-div { width: 720px; }
+    .card-column.both .card-pair { align-items: stretch; }
     /* 90% of half of what the editor (about 420px with margins) and the box padding leave, up to 720px */
-    .card-pair .result-div {
+    .card-column.both .card-pair .result-div {
         width: clamp(300px, calc((100vw - 520px) / 2 * 0.9), 720px);
         max-width: calc((100vh - 205px) / 1.29 * 0.9);
     }
-    .card-pair.has-slab .result-div { max-width: calc((100vh - 205px) / 1.61 * 0.9); }
+    .card-column.both .card-pair.has-slab .result-div { max-width: calc((100vh - 205px) / 1.61 * 0.9); }
+}
+/* smaller windows and phones: the single card takes the width it is given */
+@media (max-width: 1279px) {
+    .card-pair .result-div { width: auto; }
 }

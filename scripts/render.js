@@ -69,6 +69,8 @@ const L = {
     // Positions measured from in-game slab captures of art-view cards (Ali Baba, Heroic Charge).
     nameY: -0.40, plateW: 1.44,
     edition: { y: -0.79, w: 0.375, h: 0.094, font: 0.052 }, // 25% bigger and a little lower than the promo measurement
+    // the Info card's edition badge: between power and health, under their icons (in-game slab capture)
+    infoEdition: { y: -0.818, w: 0.34, h: 0.085, font: 0.047 },
     cardInfo: { x: -0.665, y: [-0.825, -0.868, -0.911], font: 0.032 },
     // the art sits inside a thin border that follows the card shape
     border: 0.035,
@@ -470,18 +472,24 @@ async function renderCard(s) {
   // NoFrame Thin: no border and no frame colour at all, just the art (transparent wherever it ends)
   const bare = thin && layout === "noframe";
   const showFrame = !bare && (!thin || stats || artView);
-  const breakView = artForm ? "break" : s.frameBreak ? "infobreak" : null; // frame break: Art form, or Info if asked
+  // Frame break, each form with its own switch (the Art form's is on unless turned off). Both use the
+  // break mask (everything above the bottom plate); on the Info form the text box is drawn again over
+  // the character, so it breaks out over the border but stays behind the text box.
+  const breakView = (artForm ? s.frameBreakArt !== false : !!s.frameBreak) ? "break" : null;
+  const showEditionBadge = (artForm ? s.showEdition !== false : !!s.showEditionInfo) && !!s.edition;
   const C = (p) => gameAsset("core/" + p + ".png");
 
   const rarity = cardRarity(s);
-  const [shape, artMask, inspectMask, panelMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, separator, subtype, editionBadge, rarityIcon, breakMask, strokeMask] =
+  const [shape, artMask, inspectMask, infoPanelMask, frame, bg, fgUnder, fg, nameImg, gem, power, health, separator, subtype, editionBadge, rarityIcon, breakMask, strokeMask] =
     await Promise.all([
       loadImage(F(`${FT}shape.png`)),
       loadImage(F(`${FT}artmask.png`)),
       // standard Info form: the window minus the panel (the panel is the card base); every other
       // case: the whole window (R), with the panel mask drawn over it on the Info form
       loadImage(maskFile(standard && !artForm ? "info" : "inspect")),
-      !standard && !artForm ? loadImage(maskFile("panel")) : null,
+      // the info panel's shape: drawn see-through over the art on the full-art layouts, and over the
+      // frame break on every layout
+      !artForm && (!standard || breakView) ? loadImage(maskFile("panel")) : null,
       showFrame ? loadFrameImage(FT, finish) : null,
       loadImage(s.mainImage),
       loadImage(s.foregroundImage),
@@ -492,12 +500,13 @@ async function renderCard(s) {
       loadImage(C("CardIcon_Health")),
       loadImage(C("CardInfo_Separator")),
       align.sprite ? loadImage(C(align.sprite)) : null,
-      artForm && s.showEdition !== false && s.edition ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
+      showEditionBadge ? loadImage(gameAsset("frames/Edition_Badge.png")) : null,
       artForm ? loadImage(gameAsset(`icons/rarity_${rarity}.png`)) : null,
       breakView && s.frameBreakImage ? loadImage(maskFile(breakView)) : null,
       showFrame ? loadImage(F(`${FT}stroke.png`)) : null,
     ]);
 
+  const panelMask = standard ? null : infoPanelMask;
   const out = canvas();
   const g = out.getContext("2d");
   if (!shape || (showFrame && !frame)) {
@@ -523,6 +532,20 @@ async function renderCard(s) {
   // The thin (low-profile) frame sits behind the artwork on both forms, so the art covers it where
   // the style's window reaches (Ghost, NoFrame) and both forms show the same border.
   if (thin && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
+
+  // the Info form's text box: the panel mask in the text box colour
+  let infoPanelLayer = null;
+  const infoPanel = () => {
+    if (!infoPanelLayer) {
+      infoPanelLayer = canvas();
+      const pg2 = infoPanelLayer.getContext("2d");
+      pg2.drawImage(infoPanelMask, OX + (QUAD_W - QUAD_H) / 2, OX, QUAD_H, QUAD_H);
+      pg2.globalCompositeOperation = "source-in";
+      pg2.fillStyle = s.panelColor || FRAME_BG;
+      pg2.fillRect(0, 0, CARD_W, CARD_H);
+    }
+    return infoPanelLayer;
+  };
 
   // 2. art, clipped to the art window and faded out above the info panel
   //    (full art: no fade, a translucent info square behind the text instead)
@@ -550,15 +573,9 @@ async function renderCard(s) {
     // Info form of the full-art layouts: the game's info panel shape over the art, as see-through as
     // the slider says (from the panel mask, so it is the game's shape for every layout)
     if (panelMask && s.infoPanel !== false) {
-      const panel = canvas();
-      const pg2 = panel.getContext("2d");
-      pg2.drawImage(panelMask, OX + (QUAD_W - QUAD_H) / 2, OX, QUAD_H, QUAD_H);
-      pg2.globalCompositeOperation = "source-in";
-      pg2.fillStyle = s.panelColor || FRAME_BG;
-      pg2.fillRect(0, 0, CARD_W, CARD_H);
       ag.globalCompositeOperation = "source-over";
       ag.globalAlpha = s.panelOpacity ?? L.info.opacity;
-      ag.drawImage(panel, 0, 0);
+      ag.drawImage(infoPanel(), 0, 0);
       ag.globalAlpha = 1;
     }
     if (standard && !inspectMask && bg && s.infoPanel !== false) {
@@ -576,22 +593,12 @@ async function renderCard(s) {
   // 3. border
   if (!thin && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
 
-  // 4. mana gem: on top of the border on the Info form
-  if (stats) {
-    const gs = s.legendary ? L.mana.sizeLegendary : L.mana.size;
-    place(g, gem, L.mana.x, L.mana.y, gs, gs);
-    g.font = `900 ${U(L.mana.font)}px Montserrat, sans-serif`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    outlined(g, String(s.cost ?? ""), X(L.mana.x), Y(L.mana.y) + U(0.008), "#fff", "#1a0b2b", U(0.022));
-  }
-
   // 5. Frame break: the character can extend into the canvas padding (Art form; on the Info form
   //    only if asked, and then never over the info panel).
   if (fg) {
     // in the slab the character may rise past the card's padding up to the top of the case, so it
     // gets extra room above the card (kept on the canvas for renderSlab, which draws it over the label)
-    const rise = s.slab && artForm ? U(SLAB_RISE) : 0;
+    const rise = s.slab ? U(SLAB_RISE) : 0;
     const pop = canvas(CARD_W, CARD_H + rise);
     const pg = pop.getContext("2d");
     pg.translate(0, rise);
@@ -613,7 +620,28 @@ async function renderCard(s) {
     }
     g.drawImage(pop, 0, -rise);
     if (rise) out.frameBreak = { canvas: pop, rise };
+    // Info form: the text box goes back over the character (solid on Standard, as see-through as
+    // the slider on the full-art layouts), so only the border is under the frame break
+    if (!artForm && infoPanelMask && s.infoPanel !== false) {
+      g.globalAlpha = standard ? 1 : s.panelOpacity ?? L.info.opacity;
+      g.drawImage(infoPanel(), 0, 0);
+      g.globalAlpha = 1;
+    }
+  }
 
+  // 6. mana gem: over the border and the frame break on the Info form (kept for renderSlab, which
+  //    draws it over the case where it overhangs the card)
+  if (stats) {
+    const gemLayer = canvas();
+    const gg = gemLayer.getContext("2d");
+    const gs = s.legendary ? L.mana.sizeLegendary : L.mana.size;
+    place(gg, gem, L.mana.x, L.mana.y, gs, gs);
+    gg.font = `900 ${U(L.mana.font)}px Montserrat, sans-serif`;
+    gg.textAlign = "center";
+    gg.textBaseline = "middle";
+    outlined(gg, String(s.cost ?? ""), X(L.mana.x), Y(L.mana.y) + U(0.008), "#fff", "#1a0b2b", U(0.022));
+    g.drawImage(gemLayer, 0, 0);
+    if (s.slab) out.gem = gemLayer;
   }
 
 
@@ -653,9 +681,10 @@ async function renderCard(s) {
     }
   }
 
-  // 8a. edition badge (the game's SPR_Edition pill) on the Art card, every style, unless turned off
+  // 8a. edition badge (the game's SPR_Edition pill): on the Art card above the credits, on the Info
+  //     card between power and health (each form has its own switch in Card Details)
   if (editionBadge) {
-    const e = L.artView.edition;
+    const e = artForm ? L.artView.edition : L.artView.infoEdition;
     const pill = canvas(U(e.w), U(e.h));
     const pg = pill.getContext("2d");
     pg.drawImage(editionBadge, 0, 0, pill.width, pill.height);
@@ -667,7 +696,7 @@ async function renderCard(s) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#fff";
-    g.letterSpacing = `${U(0.006)}px`;
+    g.letterSpacing = `${U(artForm ? 0.006 : 0.012)}px`;
     g.fillText(s.edition.toUpperCase(), X(0), Y(e.y) + U(0.003));
     g.letterSpacing = "0px";
   }
@@ -720,7 +749,7 @@ async function renderCard(s) {
   if (!artForm)
     await drawRules(g, s.description || "", !standard && (s.panelOpacity ?? 0) < 0.6, hand ? L.hand.rules : L.rules);
 
-  // 10. stats (the mana gem is drawn earlier, under the frame break)
+  // 10. stats (the mana gem is drawn earlier, over the frame break)
   if (stats) {
     if (type === "unit") {
       // no stat band (the purple CardIcon_Base block) on either border: the numbers sit straight on
@@ -842,7 +871,7 @@ async function renderSlab(card, s) {
   // frame break and name logo: their parts outside the card (above it or past its sides) go over the
   // label and the case, so the slab doesn't cut them off (on the card itself they stay as drawn there,
   // the logo over the character)
-  if (card.frameBreak || card.nameLogo) {
+  if (card.frameBreak || card.nameLogo || card.gem) {
     const cardLeft = L2.card.cx - QUAD_W / 2; // the card quad on the slab
     const cardTop = L2.card.cy - QUAD_H / 2;
     const over = canvas(out.width, out.height);
@@ -851,6 +880,7 @@ async function renderSlab(card, s) {
       const { canvas: pop, rise } = card.frameBreak;
       og.drawImage(pop, cardLeft - OX, cardTop - OX - rise);
     }
+    if (card.gem) og.drawImage(card.gem, cardLeft - OX, cardTop - OX);
     if (card.nameLogo) {
       const { img, x, y, w, h } = card.nameLogo;
       og.drawImage(img, cardLeft - OX + x, cardTop - OX + y, w, h);
@@ -916,8 +946,11 @@ export async function render(s) {
     [`80px "${s.nameFont}"`, "700 80px Oswald", "900 80px Montserrat", "800 80px Montserrat", "700 80px Montserrat", "400 80px Montserrat",
      "italic 400 80px Montserrat", "italic 700 80px Montserrat"].map((f) => document.fonts.load(f).catch(() => {}))
   );
+  // each form has its own Slab switch: slab (Art form) and slabInfo (Info form)
+  const slab = s.form === "art" ? !!s.slab : !!s.slabInfo;
+  s = { ...s, slab };
   let card = await renderCard(s);
-  if (s.slab && s.form === "art") card = await renderSlab(card, s); // the slab holds the Art form only
+  if (slab) card = await renderSlab(card, s);
   if (!s.backgroundColor || s.backgroundColor === "transparent") return card;
   const out = canvas(card.width, card.height);
   const g = out.getContext("2d");
