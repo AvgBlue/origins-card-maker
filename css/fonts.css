@@ -4,3 +4,4 @@
 @font-face { font-family: 'PhillySans'; src: url('../res/game/fonts/Philly_Sans.ttf'); font-display: block; }
 @font-face { font-family: 'TitilliumWebBlack'; src: url('../res/game/fonts/TitilliumWeb-Black.ttf'); font-display: block; }
 @font-face { font-family: 'HelveticaCondensedBlack'; src: url('../res/game/fonts/Helvetica-Condensed-Black.otf'); font-display: block; }
+@font-face { font-family: 'Oswald'; src: url('../res/game/fonts/Oswald-Bold.ttf'); font-weight: 100 900; font-display: block; }
