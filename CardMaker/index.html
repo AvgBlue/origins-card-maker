@@ -113,13 +113,12 @@
                     <input type="file" id="titleImage" name="titleImage" accept="image/*" style="display: none;" onchange="titleImageChange(event)">
                     <button class="default-button reset-button" title="Remove name image" onclick="clearTitleImage()"></button>
                 </div>
-                <div style="display: flex; justify-content: space-evenly;">
-                    <h2 style="margin: 0; width: 52px; margin-right: 8px;">Zoom:</h2>
-                    <input type="range" id="nameZoom" name="nameZoom" min="0" max="200" value="100" class="default-slider" style="width: 140px;" oninput="updateResult()">
-                </div>
-                <div style="display: flex; justify-content: space-evenly;">
-                    <h2 style="margin: 0; width: 52px; margin-right: 8px;">Height:</h2>
-                    <input type="range" id="nameOffsetY" name="nameOffsetY" min="-150" max="150" value="0" class="default-slider" style="width: 140px;" oninput="updateResult()">
+                <!-- the Art card name's size and height, side by side -->
+                <div class="editor-pair">
+                    <h2>Zoom:</h2>
+                    <input type="range" id="nameZoom" name="nameZoom" min="0" max="200" value="100" class="default-slider" title="Name size (Art card)" oninput="updateResult()">
+                    <h2>Height:</h2>
+                    <input type="range" id="nameOffsetY" name="nameOffsetY" min="-150" max="150" value="0" class="default-slider" title="Name height (Art card)" oninput="updateResult()">
                 </div>
                 <hr>
                 <div style="display: flex; justify-content: space-evenly;">
@@ -127,7 +126,7 @@
                     <input type="number" id="power" name="power" placeholder="Power" title="Power (leave Power and Health empty for a Spell)" class="default-input" style="width: 56px; margin-right: 8px;" value="6" oninput="updateResult()">
                     <input type="number" id="health" name="health" placeholder="Health" title="Health" class="default-input" style="width: 56px;" value="4" oninput="updateResult()">
                 </div>
-                <textarea id="description" name="description" placeholder="Description" class="default-input" style="width: 200px; height: 90px; resize: both; max-height: 150px; max-width: 350px; min-height: 70px; min-width: 200px;" oninput="updateResult()"></textarea>
+                <textarea id="description" name="description" placeholder="Description" class="default-input" style="width: 200px; resize: both; max-height: 150px; max-width: 350px; min-width: 200px;" oninput="updateResult()"></textarea>
                 <div id="textIcons" class="text-icons" title="Insert an icon into the rules text"></div>
                 <div style="display: flex; justify-content: space-evenly;">
                     <select id="alignment" name="alignment" title="Good / Evil tag" class="default-input" style="width: 120px; margin-right: 8px;" onchange="updateResult()">
@@ -190,17 +189,16 @@
                     </select>
                     <input type="range" id="panelOpacity" name="panelOpacity" min="0" max="100" value="0" disabled title="Text panel opacity (Info form, not for the Standard layout)" class="default-slider" style="width: 74px;" oninput="updateResult()">
                 </div>
-                <div style="display: flex; justify-content: space-evenly; align-items: center;">
-                    <h2 style="margin: 0; width: 88px; margin-right: 6px;">Text box:</h2>
-                    <input type="color" id="panelColor" name="panelColor" class="default-input" value="#250f39" title="Colour of the Info card's text box (the game's dark purple by default)" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" oninput="updateResult()">
-                    <button class="default-button reset-button" title="Back to the game's dark purple" onclick="resetPanelColor()"></button>
-                </div>
                 <!-- Frame break on the Info form: set with the switch by the Info card -->
                 <input type="checkbox" id="frameBreak" name="frameBreak" hidden>
-                <div style="display: flex; justify-content: space-evenly;">
-                    <h2 style="margin: 0; width: 96px; margin-right: 8px;">Background:</h2>
-                    <input type="checkbox" id="transparentBg" name="transparentBg" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" onchange="updateResult()">
-                    <input type="color" id="backgroundColor" name="backgroundColor" class="default-input" style="width: 30px; height: 30px; padding: 1px; margin-right: 8px;" value="#10072b" oninput="updateResult()">
+                <!-- the text box colour and the background, side by side -->
+                <div class="editor-pair">
+                    <h2>Text box:</h2>
+                    <input type="color" id="panelColor" name="panelColor" class="default-input" value="#250f39" title="Colour of the Info card's text box (the game's dark purple by default)" oninput="updateResult()">
+                    <button class="default-button reset-button" title="Back to the game's dark purple" onclick="resetPanelColor()"></button>
+                    <h2>Background:</h2>
+                    <input type="checkbox" id="transparentBg" name="transparentBg" class="default-input" title="Put a solid colour behind the card" onchange="updateResult()">
+                    <input type="color" id="backgroundColor" name="backgroundColor" class="default-input" value="#10072b" title="Background colour" oninput="updateResult()">
                     <button class="default-button reset-button" title="Reset background" onclick="clearBackground()"></button>
                 </div>
                 <!-- the slab is turned on and edited by the Slab switch and Edit button by the Art card; this hidden box holds the setting -->

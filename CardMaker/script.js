@@ -153,7 +153,10 @@ function fitEditor() {
   if (!showBothForms()) return;
   const cssScale = parseFloat(getComputedStyle(editor).zoom) || 1; // the CSS size for this window width
   const natural = editor.getBoundingClientRect().height / cssScale; // on-screen height at 100%
-  const room = window.innerHeight - 30;
+  // the window's height, minus the space above the editor and the Credits / Tutorial links below it
+  const links = document.querySelector(".page-links");
+  const top = editor.getBoundingClientRect().top + window.scrollY;
+  const room = window.innerHeight - top - (links ? links.getBoundingClientRect().height + 16 : 0) - 10;
   const scale = Math.min(cssScale, Math.max(EDITOR_MIN_SCALE, room / natural));
   if (scale < cssScale) editor.style.zoom = scale.toFixed(3);
 }
