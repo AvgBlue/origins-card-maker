@@ -305,26 +305,28 @@ async function drawRules(g, text, outline = false, R = L.rules) {
 
 // Recolour the grey frame finish around the chosen colour. The frame's own body brightness (the
 // median of its opaque pixels) becomes the chosen colour; brighter detail goes toward white and
-// darker detail toward black, scaled by FINISH_STRENGTH (1 would be the grey frame's own contrast;
-// 2 makes the pattern lines and foil clearly visible on any colour). Each channel is mapped on its own,
-// so the foil keeps its iridescent highlights.
-const FINISH_STRENGTH = 2;
+// darker detail toward black, scaled by the finish's strength (1 = the grey frame's own contrast,
+// 2 = the pattern lines stand out clearly on any colour). Each finish has its own: the foil's
+// rainbow swirls are already strong, so it is recoloured more gently. Each channel is mapped on its
+// own, so the foil keeps its iridescent highlights.
+const FINISH_STRENGTH = { plain: 2, pattern: 2, foil: 1 };
 // The thin outline (stroke) on custom colours: a darker version of the frame colour, 80% see-through
 // (over the card's own base).
 const STROKE_DARKEN = 0.6; // outline brightness compared to the frame colour
 const STROKE_ALPHA = 0.2;  // 20% opaque = 80% transparent
 // Tinting reads and writes every pixel of the full-size frame, so the last few results are kept
-// (keyed by frame image, colour and size): re-renders for other edits reuse them.
+// (keyed by frame image, colour, strength and size): re-renders for other edits reuse them.
 const tintCache = new Map();
-function tintFrame(frame, color, stroke, width = frame.width, height = frame.height) {
-  const key = `${frame.src}|${color}|${stroke ? 1 : 0}|${width}x${height}`;
+function tintFrame(frame, color, stroke, finish, width = frame.width, height = frame.height) {
+  const strength = FINISH_STRENGTH[finish] ?? 2;
+  const key = `${frame.src}|${color}|${stroke ? 1 : 0}|${strength}|${width}x${height}`;
   if (!tintCache.has(key)) {
-    tintCache.set(key, tintFramePixels(frame, color, stroke, width, height));
+    tintCache.set(key, tintFramePixels(frame, color, stroke, strength, width, height));
     if (tintCache.size > 8) tintCache.delete(tintCache.keys().next().value);
   }
   return tintCache.get(key);
 }
-function tintFramePixels(frame, color, stroke, width, height) {
+function tintFramePixels(frame, color, stroke, strength, width, height) {
   const tinted = canvas(width, height);
   const ctx = tinted.getContext("2d");
   ctx.drawImage(frame, 0, 0, width, height);
@@ -358,7 +360,7 @@ function tintFramePixels(frame, color, stroke, width, height) {
     const k = strokeData ? Math.min(1, (strokeData[i + 3] / 255) * 4) : 0;
     for (let channel = 0; channel < 3; channel++) {
       const grey = data[i + channel];
-      const d = (grey / 255 - ref) * FINISH_STRENGTH;
+      const d = (grey / 255 - ref) * strength;
       const base = rgb[channel];
       const recoloured = d > 0 ? base + (255 - base) * Math.min(1, d) : base * Math.max(0, 1 + d);
       data[i + channel] = recoloured * (1 - k) + base * STROKE_DARKEN * k;
@@ -408,7 +410,7 @@ export async function drawFinishPreview(target, { type, form, frameColor, ...sty
   ctx.fillStyle = thin && form === "art" ? frameHex(frameColor) : FRAME_BG;
   ctx.fillRect(0, 0, width, height);
   ctx.globalCompositeOperation = "source-over";
-  const layer = tintFrame(frame, frameHex(frameColor), stroke, width, height);
+  const layer = tintFrame(frame, frameHex(frameColor), stroke, finish, width, height);
   ctx.drawImage(layer, 0, 0, width, height);
 }
 
@@ -491,7 +493,7 @@ export async function renderCard(s) {
     g.fillRect(0, 0, CARD_W, CARD_H);
     g.globalCompositeOperation = "source-over";
   }
-  const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask) : frame;
+  const frameLayer = frame && customColor ? tintFrame(frame, customColor, strokeMask, finish) : frame;
   // The thin (low-profile) frame sits behind the artwork on both forms, so the art covers it where
   // the style's window reaches (Ghost, NoFrame) and both forms show the same border.
   if (thin && frameLayer) g.drawImage(frameLayer, OX, OX, QUAD_W, QUAD_H);
