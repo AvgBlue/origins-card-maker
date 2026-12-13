@@ -18,7 +18,7 @@ itself is drawn from layers extracted from the Origins TCG client.
 - **Mana, Power and Health.** Leave Power and Health empty for a Spell frame.
 - **Rules text** in the game's own font and spacing, with:
   - `**bold**` and `*italic*`;
-  - the game's bold red and green keywords (`!!4 damage!!`, `^^Heal 4^^`);
+  - the game's bold red, green and yellow keywords (`!!4 damage!!`, `^^Heal 4^^`, `==Start of game==`);
   - inline icons (`{power}`, `{health}`, `{mana}` and the keyword icons, or the game's `<sprite name=power>`), with a click-to-insert palette.
 - **Good / Evil / Good & Evil tag** and the winged Legendary mana gem.
 - **Art and frame break.** Upload the art and a frame-break image (drag the card to move the art, or drop images onto it). One switch makes the character break out of the frame on both forms.
