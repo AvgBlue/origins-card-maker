@@ -170,10 +170,11 @@ function outlined(g, text, x, y, fill, outline, width) {
 // (bold/italic are TMP's synthesized styles of it), character spacing -6, word spacing +12,
 // line spacing -10 (TMP units of 1/100 em). Markup: **bold**, *italic*, <b>, <i>, line breaks,
 // inline icons as {name} or the game's own <sprite name=name>, and the game's bold coloured
-// keywords: !!red!! or <r>red</r>, ^^green^^ or <g>green</g>, or TMP's <color=#hex>...</color>.
+// keywords: !!red!! or <r>red</r>, ^^green^^ or <g>green</g>, ==yellow== or <y>yellow</y> (a legend's
+// start-of-game effect), or TMP's <color=#hex>...</color>.
 const RULES_FONT = { ascent: 0.968, descent: 0.251, lineHeight: 1.219, charSpacing: -0.06, wordSpacing: 0.12, lineSpacing: -0.1 };
-// the game's keyword colours (damage red; heal / gain green), sampled from in-game cards
-export const RULES_COLORS = { red: "#ff1a1a", green: "#25dd55" };
+// the game's keyword colours (damage red; heal / gain green; a legend's start-of-game effect yellow)
+export const RULES_COLORS = { red: "#ff1a1a", green: "#25dd55", yellow: "#ffd21f" };
 const ICON_ALIASES = { attack: "power", cost: "mana", stun: "stunned", doublestrike: "doubleattack", canmove: "move" };
 
 // Inline icons: the game's TMP sprite assets (CardTextSprites, KeywordGlyphSprites), extracted by
@@ -195,14 +196,14 @@ function tokenize(text, sprites) {
   let bold = false;
   let italic = false;
   let color = null; // coloured text is always bold, as in the game
-  const re = /(\*\*|\*|!!|\^\^|<\/?[bigr]>|<color\s*=\s*"?#?\w+"?\s*>|<\/color>|<sprite\s+name\s*=\s*"?[\w ]+"?\s*>|\{[a-z ]+\}|\n| +)/gi;
+  const re = /(\*\*|\*|!!|\^\^|==|<\/?[bigry]>|<color\s*=\s*"?#?\w+"?\s*>|<\/color>|<sprite\s+name\s*=\s*"?[\w ]+"?\s*>|\{[a-z ]+\}|\n| +)/gi;
   let last = 0;
   const push = (t) => t && tokens.push({ type: "word", text: t, bold: bold || !!color, italic, color });
   const toggle = (c) => (color = color === c ? null : c);
-  const marks = { "!!": RULES_COLORS.red, "^^": RULES_COLORS.green };
+  const marks = { "!!": RULES_COLORS.red, "^^": RULES_COLORS.green, "==": RULES_COLORS.yellow };
   for (const m of text.matchAll(re)) {
     const t = m[0];
-    // a !! or ^^ that opens a colour but is never closed ("Wow!!") is plain text, not a colour switch:
+    // a !!, ^^ or == that opens a colour but is never closed ("Wow!!", "x == y") is plain text, not a colour switch:
     // skip it, so it stays part of the text around it
     if (marks[t] && color !== marks[t] && !text.includes(t, m.index + t.length)) continue;
     push(text.slice(last, m.index));
@@ -211,8 +212,8 @@ function tokenize(text, sprites) {
     if (t === "**" || tag === "<b>" || tag === "</b>") bold = tag === "<b>" ? true : tag === "</b>" ? false : !bold;
     else if (t === "*" || tag === "<i>" || tag === "</i>") italic = tag === "<i>" ? true : tag === "</i>" ? false : !italic;
     else if (marks[t]) toggle(marks[t]);
-    else if (tag === "<r>" || tag === "<g>") color = RULES_COLORS[tag === "<r>" ? "red" : "green"];
-    else if (tag === "</r>" || tag === "</g>" || tag === "</color>") color = null;
+    else if (tag === "<r>" || tag === "<g>" || tag === "<y>") color = RULES_COLORS[{ "<r>": "red", "<g>": "green", "<y>": "yellow" }[tag]];
+    else if (tag === "</r>" || tag === "</g>" || tag === "</y>" || tag === "</color>") color = null;
     else if (tag.startsWith("<color")) {
       const v = t.replace(/^<color\s*=\s*"?|"?\s*>$/gi, "");
       color = RULES_COLORS[v.toLowerCase()] || (/^#?[0-9a-f]{3,8}$/i.test(v) ? "#" + v.replace("#", "") : v);

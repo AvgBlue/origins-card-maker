@@ -889,8 +889,8 @@ updateResult();
 // Rules-text icon palette: the game's inline text sprites (res/game/textsprites)
 loadTextSprites().then((sprites) => {
   const box = $("textIcons");
-  // red / green keyword buttons: wrap the selection (or put an empty pair at the cursor)
-  for (const [mark, color, label] of [["!!", RULES_COLORS.red, "red"], ["^^", RULES_COLORS.green, "green"]]) {
+  // red / green / yellow keyword buttons: wrap the selection (or put an empty pair at the cursor)
+  for (const [mark, color, label] of [["!!", RULES_COLORS.red, "red"], ["^^", RULES_COLORS.green, "green"], ["==", RULES_COLORS.yellow, "yellow"]]) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "text-icon text-color";
